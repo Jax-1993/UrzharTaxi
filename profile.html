@@ -28,8 +28,14 @@
         .header-section { background: #fff; padding: 40px 24px 24px 24px; display: flex; flex-direction: column; align-items: center; position: relative; margin-bottom: 16px; border-radius: 0 0 24px 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
         .back-arrow { position: absolute; left: 20px; top: 24px; font-size: 24px; cursor: pointer; color: #333; transition: 0.2s; }
         .back-arrow:active { transform: scale(0.9); }
-        .avatar { width: 84px; height: 84px; background: linear-gradient(135deg, #e0e7ff, #dbeafe); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 32px; font-weight: 800; color: #3b82f6; margin-bottom: 16px; position: relative; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15); }
-        .avatar::after { content: '📷'; position: absolute; bottom: 0; right: 0; background: #3b82f6; width: 28px; height: 28px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 12px; border: 3px solid #fff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+        
+        /* ★★★ ЖАҢА АВАТАР СТИЛІ (ФОТО ЖҮКТЕУ ҮШІН) ★★★ */
+        .avatar-wrapper { position: relative; margin-bottom: 16px; }
+        .avatar { width: 90px; height: 90px; background: linear-gradient(135deg, #e0e7ff, #dbeafe); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 32px; font-weight: 800; color: #3b82f6; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15); background-size: cover; background-position: center; }
+        .avatar::after { content: '📷'; position: absolute; bottom: 0; right: 0; background: #3b82f6; width: 32px; height: 32px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 14px; border: 3px solid #fff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+        #avatar-input { display: none; }
+        /* ★★★★★★★★★★★★★★★★★★★★★★★★★ */
+
         .user-name { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 8px; cursor: pointer; color: #111; }
         .user-phone { color: #888; font-size: 15px; margin-top: 6px; font-weight: 500; }
 
@@ -65,11 +71,24 @@
         .sheet-item.selected { background: #eff6ff; color: #3b82f6; border: 1.5px solid #bfdbfe; }
         .check-icon { display: none; font-size: 18px; }
         .sheet-item.selected .check-icon { display: block; }
+
+        /* Edit Modal (Атын өзгерту үшін) */
+        .edit-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; display: none; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+        .edit-modal { background: #fff; width: 90%; max-width: 360px; border-radius: 24px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .edit-modal h3 { font-size: 18px; font-weight: 800; margin-bottom: 16px; text-align: center; color: #111; }
+        .edit-modal input { width: 100%; padding: 14px; border: 1.5px solid #e1e4e8; border-radius: 12px; font-size: 16px; outline: none; margin-bottom: 16px; font-family: inherit; }
+        .edit-modal input:focus { border-color: #3b82f6; }
+        .edit-modal-btns { display: flex; gap: 10px; }
+        .edit-modal-btns button { flex: 1; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; border: none; }
+        .btn-cancel { background: #f1f5f9; color: #475569; }
+        .btn-save { background: #3b82f6; color: #fff; }
     </style>
 </head>
 <body>
 
 <div class="app-container">
+    <!-- КІРУ ЭКРАНЫ -->
     <div id="login-screen">
         <button class="back-btn" onclick="window.location.href='index.html'">←</button>
         <h2 data-i18n="login_title">Өз номеріңізбен тіркелу</h2>
@@ -81,6 +100,7 @@
         <div class="error-text" id="phone-error" data-i18n="error_phone">Нөмірді толық енгізіңіз!</div>
     </div>
 
+    <!-- OTP ЭКРАНЫ -->
     <div id="otp-screen" class="hidden">
         <button class="back-btn" onclick="backToLogin()">←</button>
         <h2 data-i18n="otp_title">Кодты енгізіңіз</h2>
@@ -92,11 +112,19 @@
         <div class="error-text" id="otp-error" data-i18n="error_otp">Код қате! (Тесттік код: 1234)</div>
     </div>
 
+    <!-- ПРОФИЛЬ ЭКРАНЫ -->
     <div id="profile-screen">
         <div class="header-section">
             <button class="back-arrow" onclick="window.location.href='index.html'">←</button>
-            <div class="avatar" onclick="alert('Сурет жүктеу жақында қосылады')" id="user-avatar">Ж</div>
-            <div class="user-name" onclick="editName()" id="display-name">Жолаушы <span style="font-size: 16px; color:#ccc;">›</span></div>
+            
+            <!-- ★★★ ЖАҢА АВАТАР (ФОТО ЖҮКТЕУ) ★★★ -->
+            <div class="avatar-wrapper" onclick="document.getElementById('avatar-input').click()">
+                <div class="avatar" id="user-avatar">Ж</div>
+                <input type="file" id="avatar-input" accept="image/*" onchange="handleAvatarUpload(event)">
+            </div>
+            <!-- ★★★★★★★★★★★★★★★★★★★★★★★★★ -->
+            
+            <div class="user-name" onclick="openEditModal()" id="display-name">Жолаушы <span style="font-size: 16px; color:#ccc;">›</span></div>
             <div class="user-phone" id="display-phone">+7 777 790 60 29</div>
         </div>
 
@@ -130,8 +158,6 @@
             </a>
         </div>
 
-        <!-- Келісім мен Құпиялылық бұл жерден өшірілді -->
-
         <button class="logout-btn" onclick="logout()">
             <span>🚪</span> <span data-i18n="menu_logout">Шығу</span>
         </button>
@@ -145,6 +171,7 @@
     </div>
 </div>
 
+<!-- ТӨМЕНГІ ПАНЕЛЬ (ТӨЛЕМ ТӘСІЛІ ҮШІН) -->
 <div class="bottom-sheet-overlay" id="sheet-overlay" onclick="closeSheet()"></div>
 <div class="bottom-sheet" id="bottom-sheet">
     <div class="sheet-handle"></div>
@@ -152,61 +179,38 @@
     <div id="sheet-content"></div>
 </div>
 
+<!-- ★★★ ЖАҢА: ЕСІМДІ ӨЗГЕРТУ ТЕРЕЗЕСІ ★★★ -->
+<div class="edit-modal-overlay" id="edit-modal" onclick="if(event.target === this) closeEditModal()">
+    <div class="edit-modal">
+        <h3>Атыңызды өзгертіңіз</h3>
+        <input type="text" id="edit-name-input" placeholder="Жаңа атыңызды енгізіңіз">
+        <div class="edit-modal-btns">
+            <button class="btn-cancel" onclick="closeEditModal()">Болдырмау</button>
+            <button class="btn-save" onclick="saveName()">Сақтау</button>
+        </div>
+    </div>
+</div>
+<!-- ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ -->
+
 <script>
     const translations = {
         kk: {
-            login_title: "Өз номеріңізбен тіркелу",
-            login_subtitle: "Қызметке кіру үшін телефон нөміріңізді енгізіңіз",
-            btn_get_code: "Код алу",
-            error_phone: "Нөмірді толық енгізіңіз!",
-            otp_title: "Кодты енгізіңіз",
-            btn_confirm: "Растау",
-            error_otp: "Код қате! (Тесттік код: 1234)",
-            menu_sos: "Қауіпсіздік · SOS",
-            menu_sos_sub: "112-ге қоңырау шалу",
-            menu_payment: "Төлем тәсілдері",
-            payment_cash: "Қолма-қол",
-            payment_card: "Карта",
-            menu_support: "Қолдау қызметі",
-            menu_logout: "Шығу",
-            menu_delete: "Аккаунтты жою",
-            sheet_payment_title: "Төлем тәсілін таңдаңыз"
+            login_title: "Өз номеріңізбен тіркелу", login_subtitle: "Қызметке кіру үшін телефон нөміріңізді енгізіңіз", btn_get_code: "Код алу", error_phone: "Нөмірді толық енгізіңіз!",
+            otp_title: "Кодты енгізіңіз", btn_confirm: "Растау", error_otp: "Код қате! (Тесттік код: 1234)",
+            menu_sos: "Қауіпсіздік · SOS", menu_sos_sub: "112-ге қоңырау шалу", menu_payment: "Төлем тәсілдері", payment_cash: "Қолма-қол", payment_card: "Карта",
+            menu_support: "Қолдау қызметі", menu_logout: "Шығу", menu_delete: "Аккаунтты жою", sheet_payment_title: "Төлем тәсілін таңдаңыз"
         },
         ru: {
-            login_title: "Регистрация по номеру",
-            login_subtitle: "Введите номер телефона для входа",
-            btn_get_code: "Получить код",
-            error_phone: "Введите номер полностью!",
-            otp_title: "Введите код",
-            btn_confirm: "Подтвердить",
-            error_otp: "Неверный код! (Тест: 1234)",
-            menu_sos: "Безопасность · SOS",
-            menu_sos_sub: "Позвонить 112",
-            menu_payment: "Способы оплаты",
-            payment_cash: "Наличными",
-            payment_card: "Картой",
-            menu_support: "Служба поддержки",
-            menu_logout: "Выйти",
-            menu_delete: "Удалить аккаунт",
-            sheet_payment_title: "Выберите способ оплаты"
+            login_title: "Регистрация по номеру", login_subtitle: "Введите номер телефона для входа", btn_get_code: "Получить код", error_phone: "Введите номер полностью!",
+            otp_title: "Введите код", btn_confirm: "Подтвердить", error_otp: "Неверный код! (Тест: 1234)",
+            menu_sos: "Безопасность · SOS", menu_sos_sub: "Позвонить 112", menu_payment: "Способы оплаты", payment_cash: "Наличными", payment_card: "Картой",
+            menu_support: "Служба поддержки", menu_logout: "Выйти", menu_delete: "Удалить аккаунт", sheet_payment_title: "Выберите способ оплаты"
         },
         en: {
-            login_title: "Register with your number",
-            login_subtitle: "Enter your phone number to log in",
-            btn_get_code: "Get code",
-            error_phone: "Enter full number!",
-            otp_title: "Enter code",
-            btn_confirm: "Confirm",
-            error_otp: "Wrong code! (Test: 1234)",
-            menu_sos: "Security · SOS",
-            menu_sos_sub: "Call 112",
-            menu_payment: "Payment methods",
-            payment_cash: "Cash",
-            payment_card: "Card",
-            menu_support: "Support service",
-            menu_logout: "Logout",
-            menu_delete: "Delete account",
-            sheet_payment_title: "Select payment method"
+            login_title: "Register with your number", login_subtitle: "Enter your phone number to log in", btn_get_code: "Get code", error_phone: "Enter full number!",
+            otp_title: "Enter code", btn_confirm: "Confirm", error_otp: "Wrong code! (Test: 1234)",
+            menu_sos: "Security · SOS", menu_sos_sub: "Call 112", menu_payment: "Payment methods", payment_cash: "Cash", payment_card: "Card",
+            menu_support: "Support service", menu_logout: "Logout", menu_delete: "Delete account", sheet_payment_title: "Select payment method"
         }
     };
 
@@ -215,18 +219,16 @@
     function applyLanguage(lang) {
         currentLang = lang;
         localStorage.setItem('tulpar_language', lang);
-        
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
-            if (translations[lang] && translations[lang][key]) {
-                el.innerText = translations[lang][key];
-            }
+            if (translations[lang] && translations[lang][key]) el.innerText = translations[lang][key];
         });
     }
 
     document.addEventListener("DOMContentLoaded", () => {
         applyLanguage(currentLang);
 
+        // ★★★ ЕСКЕРТУ: Егер жолаушы бұрын тіркелген болса, оның суретін жүктеу ★★★
         const savedUser = localStorage.getItem('urzhar_user');
         if (savedUser) {
             showProfile(JSON.parse(savedUser));
@@ -271,7 +273,7 @@
             setTimeout(() => {
                 let user = JSON.parse(localStorage.getItem('urzhar_user'));
                 if (!user) {
-                    user = { name: 'Жолаушы', phone: document.getElementById('phone-input').value };
+                    user = { name: 'Жолаушы', phone: document.getElementById('phone-input').value, avatar: null };
                 } else {
                     user.phone = document.getElementById('phone-input').value;
                 }
@@ -291,19 +293,62 @@
         
         document.getElementById('display-name').innerHTML = `${user.name} <span style="font-size: 16px; color:#ccc;">›</span>`;
         document.getElementById('display-phone').innerText = user.phone;
-        document.getElementById('user-avatar').innerText = user.name.charAt(0).toUpperCase();
-    }
-
-    function editName() {
-        let user = JSON.parse(localStorage.getItem('urzhar_user'));
-        if(!user) return;
-        let newName = prompt("Атыңызды өзгертіңіз:", user.name);
-        if (newName && newName.trim() !== "") {
-            user.name = newName.trim();
-            localStorage.setItem('urzhar_user', JSON.stringify(user));
-            showProfile(user);
+        
+        const avatarEl = document.getElementById('user-avatar');
+        if (user.avatar) {
+            avatarEl.style.backgroundImage = `url(${user.avatar})`;
+            avatarEl.innerText = '';
+        } else {
+            avatarEl.style.backgroundImage = 'none';
+            avatarEl.innerText = user.name.charAt(0).toUpperCase();
         }
     }
+
+    // ★★★ ЖАҢА: ФОТО ЖҮКТЕУ ФУНКЦИЯСЫ ★★★
+    function handleAvatarUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        if (file.size > 5 * 1024 * 1024) {
+            alert('Сурет өлшемі 5MB-тан аспауы керек!');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64Image = e.target.result;
+            let user = JSON.parse(localStorage.getItem('urzhar_user'));
+            user.avatar = base64Image;
+            localStorage.setItem('urzhar_user', JSON.stringify(user));
+            showProfile(user);
+        };
+        reader.readAsDataURL(file);
+    }
+    // ★★★★★★★★★★★★★★★★★★★★★★★★★
+
+    // ★★★ ЖАҢА: ЕСІМДІ ӨЗГЕРТУ ТЕРЕЗЕСІ ★★★
+    function openEditModal() {
+        let user = JSON.parse(localStorage.getItem('urzhar_user'));
+        if(!user) return;
+        document.getElementById('edit-name-input').value = user.name;
+        document.getElementById('edit-modal').style.display = 'flex';
+    }
+
+    function closeEditModal() {
+        document.getElementById('edit-modal').style.display = 'none';
+    }
+
+    function saveName() {
+        let newName = document.getElementById('edit-name-input').value.trim();
+        if (newName !== "") {
+            let user = JSON.parse(localStorage.getItem('urzhar_user'));
+            user.name = newName;
+            localStorage.setItem('urzhar_user', JSON.stringify(user));
+            showProfile(user);
+            closeEditModal();
+        }
+    }
+    // ★★★★★★★★★★★★★★★★★★★★★★★★★
 
     function backToLogin() {
         document.getElementById('otp-screen').classList.add('hidden');
@@ -317,6 +362,7 @@
         document.getElementById('login-screen').classList.remove('hidden');
     }
 
+    // ТӨЛЕМ ТӘСІЛІ
     const overlay = document.getElementById('sheet-overlay');
     const sheet = document.getElementById('bottom-sheet');
     const sheetTitle = document.getElementById('sheet-title');
