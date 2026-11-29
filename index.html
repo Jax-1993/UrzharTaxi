@@ -23,14 +23,13 @@ html, body {
 
 #map{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;background:#dce9e9}
 
-/* Картаның өзіндік барлық батырмаларын жасыру */
-.mapgl-zoom-controls, 
+/* 2GIS-тің БАРЛЫҚ стандартты батырмаларын жасыру */
+[class*="mapgl-zoom"], 
+[class*="mapgl-control"], 
 .mapgl-s-g-controls, 
 .mapgl-custom-controls, 
 .mapgl-floor-control,
-.mapgl-zoom-control,
-.mapgl-controls,
-.mapgl-zoom {
+div[class*="controls"] {
     display: none !important;
 }
 
