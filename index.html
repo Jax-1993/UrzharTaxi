@@ -23,8 +23,16 @@ html, body {
 
 #map{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;background:#dce9e9}
 
-/* 2GIS стандартты батырмаларын жасыру */
-.mapgl-zoom-controls, .mapgl-s-g-controls, .mapgl-custom-controls, .mapgl-floor-control { display: none !important; }
+/* Картаның өзіндік барлық батырмаларын жасыру */
+.mapgl-zoom-controls, 
+.mapgl-s-g-controls, 
+.mapgl-custom-controls, 
+.mapgl-floor-control,
+.mapgl-zoom-control,
+.mapgl-controls,
+.mapgl-zoom {
+    display: none !important;
+}
 
 /* ★★★ ЖАҢА ЗУМ БАТЫРМАЛАРЫНЫҢ СТИЛІ ★★★ */
 .custom-zoom-controls {
@@ -228,7 +236,7 @@ html, body {
     </div>
   </div>
 
-  <!-- ★★★ ЖАҢА ЗУМ БАТЫРМАЛАРЫ ★★★ -->
+  <!-- ★★★ ЖАҢА ЗУМ БАТЫРМАЛАРЫ (ТӨМЕНГІ) ★★★ -->
   <div class="custom-zoom-controls">
     <button class="zoom-btn" onclick="map.setZoom(map.getZoom() + 1)">+</button>
     <button class="zoom-btn" onclick="map.setZoom(map.getZoom() - 1)">−</button>
