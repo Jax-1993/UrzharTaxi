@@ -63,10 +63,30 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true });
   }
 
+  // ★★★ ЖҮРГІЗУШІЛЕР ТІЗІМІН КОМИССИЯМЕН ҚАЙТАРУ ★★★
   if (action === "drivers" && req.method === "GET") {
+    // Жүргізушілерді аламыз
     const r = await fetch(`${URL}/rest/v1/drivers?select=id,full_name,phone,is_blocked,deleted_at`, { headers });
-    return res.status(200).json({ success: true, drivers: await r.json() });
+    const drivers = await r.json();
+
+    // Әр жүргізушінің комиссиясын есептейміз
+    const driversWithCommission = await Promise.all(drivers.map(async (dr) => {
+      // Төленбеген комиссиялар
+      const unpaidRes = await fetch(`${URL}/rest/v1/driver_commissions?driver_id=eq.${dr.id}&status=eq.unpaid&select=amount`, { headers });
+      const unpaidData = await unpaidRes.json();
+      const unpaid = unpaidData.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+      // Төленген комиссиялар
+      const paidRes = await fetch(`${URL}/rest/v1/driver_commissions?driver_id=eq.${dr.id}&status=eq.paid&select=amount`, { headers });
+      const paidData = await paidRes.json();
+      const paid = paidData.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+      return { ...dr, unpaid_commission: unpaid, paid_commission: paid };
+    }));
+
+    return res.status(200).json({ success: true, drivers: driversWithCommission });
   }
+  // ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
   if (["block_driver", "unblock_driver", "delete_driver"].includes(action)) {
     const data = action === "block_driver" ? { is_blocked: true } : action === "unblock_driver" ? { is_blocked: false } : { is_blocked: true, deleted_at: new Date().toISOString() };
@@ -82,7 +102,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true, commissions: await cRes.json(), drivers: await dRes.json() });
   }
 
-  // === ЖАҢА: Барлық төленбеген комиссияларды өтеу ===
   if (action === "mark_paid" && req.method === "POST") {
     const driverId = req.body.driver_id;
     if (!driverId) return res.status(400).json({ success: false, message: "Жүргізуші ID қажет" });
