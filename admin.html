@@ -32,6 +32,19 @@ body { margin: 0; padding: 0; background: var(--bg-dark); color: white; font-fam
 .btn-action { background: rgba(255,255,255,0.1); border: none; color: white; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 5px; }
 .btn-action.red { background: rgba(227,75,89,0.2); color: var(--red); border: 1px solid rgba(227,75,89,0.3); }
 .btn-action.green { background: rgba(22,189,121,0.2); color: var(--green); border: 1px solid rgba(22,189,121,0.3); }
+
+/* ★★★ ЖАҢА: КОМИССИЯ КӨРСЕТКІШТЕРІ ҮШІН СТИЛЬ ★★★ */
+.driver-commission-info {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(255,255,255,0.1);
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+}
+.comm-unpaid { color: var(--yellow); font-weight: 700; }
+.comm-paid { color: var(--green); font-weight: 700; }
+/* ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ */
 </style>
 </head>
 <body>
@@ -114,8 +127,7 @@ function switchTab(tab) {
 async function loadStats() {
     showLoading(true);
     try {
-        // Бэкендте 'stats' әрекеті жоқ болса, бұл жерде қате шығады. 
-        // Бірақ қазір бізге ең бастысы - жүргізушілер тізімін алу.
+        // Біз бэкендтен жүргізушілер тізімін сұраймыз
         const driversData = await api("/api/admin?action=drivers");
         const driversBox = document.getElementById("driversList");
         
@@ -130,19 +142,29 @@ async function loadStats() {
         } else {
             driversBox.innerHTML = driversData.drivers.map(dr => {
                 const isBlocked = dr.is_blocked;
-                // Бэкендтегі нақты әрекеттер: block_driver және unblock_driver
                 const blockBtn = isBlocked 
                     ? `<button class="btn-action green" onclick="toggleBlockDriver('${dr.id}', false)">Бұғаттан шығару</button>`
                     : `<button class="btn-action red" onclick="toggleBlockDriver('${dr.id}', true)">Бұғаттау</button>`;
                 
+                // ★★★ КОМИССИЯНЫ ШЫҒАРУ ★★★
+                // Егер бэкендтен бұл деректер келмесе, 0 деп көрсетеміз
+                const unpaid = dr.unpaid_commission || 0;
+                const paid = dr.paid_commission || 0;
+                
                 return `
-                <div class="order-card" style="padding:12px;">
+                <div class="order-card" style="padding:15px;">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                         <div>
                             <strong style="font-size:15px;">${escapeHtml(dr.full_name)}</strong>
                             <div style="font-size:12px;color:var(--text-muted); margin-top:2px;">${escapeHtml(dr.phone)}</div>
                         </div>
                         <div style="text-align:right;">${blockBtn}</div>
+                    </div>
+                    
+                    <!-- Төленбеген және Төленген ақша -->
+                    <div class="driver-commission-info">
+                        <div>Төленбеген: <span class="comm-unpaid">${money(unpaid)}</span></div>
+                        <div>Төленген: <span class="comm-paid">${money(paid)}</span></div>
                     </div>
                 </div>
                 `;
@@ -155,7 +177,6 @@ async function loadStats() {
 }
 
 async function toggleBlockDriver(driverId, blockStatus) {
-    // Бэкендтегі нақты әрекет атаулары
     const action = blockStatus ? "block_driver" : "unblock_driver";
     const actionText = blockStatus ? "бұғаттайсыз ба?" : "бұғаттан шығарасыз ба?";
     if (!confirm(`Бұл жүргізушіні ${actionText}`)) return;
@@ -164,9 +185,9 @@ async function toggleBlockDriver(driverId, blockStatus) {
         await api(`/api/admin?action=${action}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ driver_id: driverId }) // Бэкендте дәл осылай күтіледі
+            body: JSON.stringify({ driver_id: driverId })
         });
-        await loadStats(); // Тізімді жаңарту
+        await loadStats();
     } catch (e) {
         alert("❌ " + e.message);
     } finally {
@@ -177,7 +198,7 @@ async function toggleBlockDriver(driverId, blockStatus) {
 async function loadOrders() {
     showLoading(true);
     try {
-        const d = await api("/api/admin?action=applications"); // Бэкендте 'applications' деп аталады
+        const d = await api("/api/admin?action=applications");
         const box = document.getElementById("ordersList");
         if (!d.applications || d.applications.length === 0) {
             box.innerHTML = '<div class="empty-state">Жаңа өтінімдер жоқ</div>';
@@ -201,11 +222,11 @@ async function loadOrders() {
 }
 
 async function approveApp(id) {
-    if(!confirm("Бұл өтінімді бекітесіз бе? Жүргізушіге уақытша құпиясөз беріледі.")) return;
+    if(!confirm("Бұл өтінімді бекітесіз бе?")) return;
     showLoading(true);
     try {
         const d = await api("/api/admin?action=approve", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ id }) });
-        alert("✅ Бекітілді!\nУақытша құпиясөз: " + d.temporary_password + "\n(Оны жүргізушіге жіберіңіз)");
+        alert("✅ Бекітілді!\nУақытша құпиясөз: " + d.temporary_password);
         loadOrders();
     } catch (e) { alert("❌ " + e.message); } finally { showLoading(false); }
 }
