@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TULPAR TAXI — Жүргізуші болып тіркелу</title>
+    <style>
+        :root {
+            --yellow: #ffcc00;
+            --bg-dark: #101522;
+            --panel-bg: rgba(28, 37, 54, 0.95);
+            --border: #2e3a52;
+            --text-muted: #94a3b8;
+        }
+        body {
+            margin: 0; padding: 20px; background: var(--bg-dark); color: white;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex; flex-direction: column; align-items: center; min-height: 100vh; box-sizing: border-box;
+        }
+        .container {
+            width: 100%; max-width: 400px; background: var(--panel-bg);
+            border: 1px solid var(--border); border-radius: 20px; padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        h2 { text-align: center; color: var(--yellow); margin-top: 0; margin-bottom: 20px; font-weight: 800; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #cbd5e1; }
+        .form-group input[type="text"], .form-group input[type="tel"] {
+            width: 100%; padding: 12px; background: rgba(255,255,255,0.05); 
+            border: 1px solid var(--border); border-radius: 10px; color: white;
+            font-size: 15px; box-sizing: border-box; outline: none; transition: border 0.3s;
+        }
+        .form-group input[type="text"]:focus, .form-group input[type="tel"]:focus { border-color: var(--yellow); }
+        
+        /* Файл жүктеу стилі */
+        .file-input-wrapper {
+            position: relative; background: rgba(255,255,255,0.05); border: 1px dashed var(--border);
+            border-radius: 10px; padding: 10px; text-align: center; cursor: pointer;
+            font-size: 13px; color: var(--text-muted); transition: background 0.2s;
+        }
+        .file-input-wrapper:hover { background: rgba(255,255,255,0.1); }
+        .file-input-wrapper input[type="file"] {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+        }
+        .preview-img { display: none; max-width: 100px; margin-top: 10px; border-radius: 8px; border: 1px solid var(--border); }
+        
+        .btn-submit {
+            width: 100%; padding: 15px; background: var(--yellow); color: #111;
+            border: none; border-radius: 12px; font-size: 16px; font-weight: 800;
+            cursor: pointer; margin-top: 10px; transition: transform 0.1s;
+        }
+        .btn-submit:active { transform: scale(0.98); }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .login-link { text-align: center; margin-top: 15px; font-size: 14px; color: var(--text-muted); }
+        .login-link a { color: var(--yellow); text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>🚕 Жүргізуші болу</h2>
+
+        <form id="driverRegisterForm">
+            <!-- Міндетті өрістер -->
+            <div class="form-group">
+                <label>Аты-жөніңіз *</label>
+                <input type="text" id="driverName" required placeholder="Аты-жөніңізді жазыңыз">
+            </div>
+
+            <div class="form-group">
+                <label>Телефон нөміріңіз *</label>
+                <input type="tel" id="driverPhone" required placeholder="+7 (777) 123-45-67">
+            </div>
+
+            <!-- Міндетті ЕМЕС фото өрістері -->
+            <div class="form-group">
+                <label>🪪 Жеке куәлік (алдыңғы беті) - міндетті емес</label>
+                <div class="file-input-wrapper">
+                    <span>Сурет таңдау үшін басыңыз</span>
+                    <input type="file" accept="image/*" onchange="previewImage(this, 'previewFront')">
+                </div>
+                <img id="previewFront" class="preview-img" alt="Preview">
+            </div>
+
+            <div class="form-group">
+                <label>🪪 Жеке куәлік (артқы беті) - міндетті емес</label>
+                <div class="file-input-wrapper">
+                    <span>Сурет таңдау үшін басыңыз</span>
+                    <input type="file" accept="image/*" onchange="previewImage(this, 'previewBack')">
+                </div>
+                <img id="previewBack" class="preview-img" alt="Preview">
+            </div>
+
+            <div class="form-group">
+                <label>🤳 Өз суретіңіз (Селфи) - міндетті емес</label>
+                <div class="file-input-wrapper">
+                    <span>Сурет таңдау үшін басыңыз</span>
+                    <input type="file" accept="image/*" onchange="previewImage(this, 'previewSelfie')">
+                </div>
+                <img id="previewSelfie" class="preview-img" alt="Preview">
+            </div>
+
+            <button type="submit" class="btn-submit" id="submitBtn">Өтінімді жіберу</button>
+        </form>
+
+        <div class="login-link">
+            Аккаунтыңыз бар ма? <a href="/driver-login.html">Кіру</a>
+        </div>
+    </div>
+
+    <script>
+        // --- Суретті алдын ала қарау функциясы ---
+        function previewImage(input, previewId) {
+            const preview = document.getElementById(previewId);
+            const wrapper = input.parentElement; // file-input-wrapper
+            const textSpan = wrapper.querySelector('span');
+
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                
+                if (!file.type.startsWith('image/')) {
+                    alert('Өтінеміз, тек сурет файлын жүктеңіз!');
+                    input.value = '';
+                    preview.style.display = 'none';
+                    textSpan.innerText = 'Сурет таңдау үшін басыңыз';
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    textSpan.innerText = 'Сурет таңдалды ✅';
+                }
+                reader.readAsDataURL(file);
+            } else {
+                preview.src = '';
+                preview.style.display = 'none';
+                textSpan.innerText = 'Сурет таңдау үшін басыңыз';
+            }
+        }
+
+        // --- Форманы жіберу ---
+        document.getElementById('driverRegisterForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('driverName').value.trim();
+            const phone = document.getElementById('driverPhone').value.trim();
+
+            if (!name || !phone) {
+                alert("Аты-жөні мен телефон нөмірін толтыру міндетті!");
+                return;
+            }
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = "Жіберілуде...";
+
+            try {
+                // Серверге тек аты мен телефонды жібереміз (Vercel үшін JSON қолайлы)
+                const response = await fetch('/api/driver?action=register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name, phone: phone })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(result.message || "Сәтті тіркелдіңіз! Енді жүйеге кіріңіз.");
+                    window.location.href = "/driver-login.html"; 
+                } else {
+                    alert("Қате: " + (result.message || "Белгісіз қате"));
+                }
+            } catch (error) {
+                console.error("Қате:", error);
+                alert("Сервермен байланыс үзілді. Интернетті тексеріңіз.");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Өтінімді жіберу";
+            }
+        });
+    </script>
+</body>
+</html>
