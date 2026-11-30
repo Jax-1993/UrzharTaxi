@@ -22,7 +22,7 @@ body {
 .top-header { position: absolute; top: 15px; left: 15px; right: 15px; z-index: 10; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
 .brand-pill { background: var(--panel-bg); backdrop-filter: blur(10px); padding: 8px 16px; border-radius: 20px; display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); pointer-events: auto; border: 1px solid var(--border); }
 .brand-pill span { color: var(--yellow); }
-.car-marker-wrapper { width: 46px; height: 46px; position: relative; display: flex; justify-content: center; align-items: center; }
+.car-marker-wrapper { width: 50px; height: 50px; position: relative; display: flex; justify-content: center; align-items: center; }
 .car-marker-img { width: 100%; height: 100%; object-fit: contain; transition: transform 0.3s linear; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); }
 #floatingActiveOrderBanner { position: absolute; top: 70px; left: 15px; right: 15px; z-index: 50; background: linear-gradient(135deg, #16bd79 0%, #0f9f63 100%); color: white; padding: 14px; border-radius: 12px; text-align: center; font-weight: 800; font-size: 15px; box-shadow: 0 6px 20px rgba(22, 189, 121, 0.4); cursor: pointer; display: none; animation: pulseBanner 2s infinite; }
 @keyframes pulseBanner { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
@@ -88,9 +88,7 @@ button:disabled { opacity: 0.6; }
 </head>
 <body>
 
-<!-- ★★★ ЖАҢА: Дыбыс файлын жүктеу ★★★ -->
 <audio id="alertSound" src="taxi-alert.mp3" preload="auto"></audio>
-<!-- ★★★★★★★★★★★★★★★★★★★★★★★★★★ -->
 
 <div id="map"></div>
 
@@ -183,9 +181,6 @@ button:disabled { opacity: 0.6; }
 
 <script src="https://mapgl.2gis.com/api/js/v1"></script>
 <script>
-// ... (translations объектісі сол қалпында, өзгеріссіз қалады) ...
-// ★ Орын үнемдеу үшін translations-ты қайта жазбаймын, сендегі кодта бар. ★
-
 const translations = {
     kk: {
         page_title: "TULPAR TAXI — Жүргізуші", btn_logout: "Шығу", banner_active_order: "🚕 Ағымдағы сапарға оралу →", msg_loading: "⏳ Жүктелуде...",
@@ -238,7 +233,7 @@ const translations = {
 };
 
 let currentLang = localStorage.getItem('tulpar_language') || 'kk';
-// ... (applyLanguage функциясы сол қалпында) ...
+
 function applyLanguage(lang) {
     currentLang = lang;
     if (translations[lang] && translations[lang].page_title) document.title = translations[lang].page_title;
@@ -274,6 +269,19 @@ let lastFittedRouteKey = null;
 let lastDrawnRouteKey = null;
 
 let globalChatCheck = null;
+
+// ★★★ ЖАҢА: Көлік анимациясы үшін айнымалылар ★★★
+let carAnimationFrame = null;
+let carCurrentLat = null;
+let carCurrentLng = null;
+let carTargetLat = null;
+let carTargetLng = null;
+let carCurrentAngle = 0;
+let carTargetAngle = 0;
+let lastGpsUpdateTime = 0;
+let gpsSpeed = 0; // км/сағ
+// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+
 async function checkUnreadChat() {
     try {
         const res = await fetch("/api/driver?action=unread_messages", { credentials: "include" });
@@ -294,31 +302,95 @@ function initMap() {
     
     currentDriverLat = center[1];
     currentDriverLng = center[0];
+    carCurrentLat = center[1];
+    carCurrentLng = center[0];
+    carTargetLat = center[1];
+    carTargetLng = center[0];
+    
     updateDriverMarker(center[1], center[0]);
 }
 
+// ★★★ ЖАҢА: Бірқалыпты қозғалыс үшін анимация функциясы ★★★
+function animateCar() {
+    if (carCurrentLat === null || carTargetLat === null) return;
+    
+    const LAT_STEP = 0.00005; // Шамамен 5-6 метр (әр кадрда)
+    const LNG_STEP = 0.00005;
+    
+    const dLat = carTargetLat - carCurrentLat;
+    const dLng = carTargetLng - carCurrentLng;
+    const distance = Math.sqrt(dLat*dLat + dLng*dLng);
+    
+    if (distance < 0.00002) {
+        // Жетті, тоқтаймыз
+        carCurrentLat = carTargetLat;
+        carCurrentLng = carTargetLng;
+    } else {
+        // Бірқалыпты жылжытамыз
+        carCurrentLat += (dLat / distance) * LAT_STEP;
+        carCurrentLng += (dLng / distance) * LNG_STEP;
+    }
+    
+    // Маркерді жаңартамыз
+    if (driverMarker) {
+        driverMarker.setCoordinates([carCurrentLng, carCurrentLat]);
+    }
+    
+    // Бұрышты да бірқалыпты өзгертеміз
+    if (carCurrentAngle !== carTargetAngle) {
+        let diff = carTargetAngle - carCurrentAngle;
+        while (diff > 180) diff -= 360;
+        while (diff < -180) diff += 360;
+        carCurrentAngle += diff * 0.1;
+        if (Math.abs(diff) < 1) carCurrentAngle = carTargetAngle;
+        
+        const imgEl = document.getElementById('driver-car-img');
+        if (imgEl) imgEl.style.transform = `rotate(${carCurrentAngle}deg)`;
+    }
+    
+    carAnimationFrame = requestAnimationFrame(animateCar);
+}
+// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+
 function updateDriverMarker(lat, lng) {
     if (!map) return;
+    
     if (!driverMarker) {
         driverMarker = new mapgl.HtmlMarker(map, {
             coordinates: [lng, lat],
             html: `<div class="car-marker-wrapper"><img src="${CAR_IMAGE_URL}" class="car-marker-img" id="driver-car-img" /></div>`,
             anchor: [0.5, 0.5], zIndex: 100
         });
+        
+        carCurrentLat = lat; carCurrentLng = lng;
+        carTargetLat = lat; carTargetLng = lng;
+        if (!carAnimationFrame) carAnimationFrame = requestAnimationFrame(animateCar);
     } else {
-        if (currentDriverLat && currentDriverLng) {
-            const dx = lng - currentDriverLng; const dy = lat - currentDriverLat;
-            if (dx !== 0 || dy !== 0) {
-                const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-                const imgEl = document.getElementById('driver-car-img');
-                if (imgEl) imgEl.style.transform = `rotate(${angle + 90}deg)`;
+        // Жаңа мақсатты белгілейміз, анимация өзі жеткізеді
+        const oldLat = carTargetLat;
+        const oldLng = carTargetLng;
+        
+        carTargetLat = lat;
+        carTargetLng = lng;
+        
+        // Бұрышты есептейміз
+        if (oldLat !== null && oldLng !== null) {
+            const dx = lng - oldLng; 
+            const dy = lat - oldLat;
+            if (Math.abs(dx) > 0.000001 || Math.abs(dy) > 0.000001) {
+                // ★ МАҢЫЗДЫ: Сурет солтүстікке қарап тұр, сондықтан +90 емес, керісінше
+                // (карта координаттарында Y өсуі — солтүстікке)
+                let newAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+                // Сурет бастапқыда 90 градусқа бұрылған болса, түзетеміз
+                newAngle = newAngle + 90; 
+                carTargetAngle = newAngle;
             }
         }
-        driverMarker.setCoordinates([lng, lat]);
     }
     currentDriverLat = lat;
     currentDriverLng = lng;
 }
+// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
 function flyToDriverLocation() {
     const btn = document.getElementById('gpsBtn');
@@ -612,23 +684,16 @@ async function logout() {
 function playSound() {
     const audioEl = document.getElementById('alertSound');
     if (audioEl) {
-        // Дыбысты басынан бастау
         audioEl.currentTime = 0;
-        // Дыбысты 100% қаттылыққа қою
         audioEl.volume = 1.0;
-        
-        // Ойнату (Play)
         const playPromise = audioEl.play();
-        
         if (playPromise !== undefined) {
             playPromise.catch(error => {
-                // Егер браузер рұқсат бермесе, ескі әдіспен (дыбыс шықпаса да) дірілдетеміз
                 console.log("Audio play error:", error);
                 if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500]);
             });
         }
     } else {
-        // Резервтік нұсқа: дірілдету
         if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500]);
     }
 }
@@ -649,7 +714,6 @@ async function requestWakeLock() {
     }
 }
 
-// Экран қайта қосылғанда Wake Lock-ты қайта сұраймыз
 document.addEventListener('visibilitychange', async () => {
     if (wakeLock !== null && document.visibilityState === 'visible') {
         await requestWakeLock();
@@ -673,7 +737,6 @@ document.addEventListener('DOMContentLoaded', () => {
     applyLanguage(currentLang);
     initMap(); 
     
-    // Экран өшпеуі үшін рұқсат сұраймыз
     requestWakeLock();
     
     setDriverOnline().then(() => {
