@@ -9,104 +9,43 @@
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 :root {
-    --yellow: #ffcc00;
-    --green: #16bd79;
-    --red: #e34b59;
-    --bg-dark: #101522;
-    --panel-bg: rgba(28, 37, 54, 0.95);
-    --border: #2e3a52;
-    --text-muted: #94a3b8;
+    --yellow: #ffcc00; --green: #16bd79; --red: #e34b59;
+    --bg-dark: #101522; --panel-bg: rgba(28, 37, 54, 0.95);
+    --border: #2e3a52; --text-muted: #94a3b8;
 }
-
 body {
     margin: 0; padding: 0; background: var(--bg-dark); color: white; font-family: 'Inter', sans-serif;
     height: 100dvh; overflow: hidden; position: fixed; top: 0; left: 0; width: 100vw;
     -webkit-font-smoothing: antialiased;
 }
-
 #map { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; background: #e5e7eb; }
-
-.top-header {
-    position: absolute; top: 15px; left: 15px; right: 15px; z-index: 10;
-    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
-}
-.brand-pill {
-    background: var(--panel-bg); backdrop-filter: blur(10px); padding: 8px 16px; border-radius: 20px;
-    display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 16px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.3); pointer-events: auto; border: 1px solid var(--border);
-}
+.top-header { position: absolute; top: 15px; left: 15px; right: 15px; z-index: 10; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.brand-pill { background: var(--panel-bg); backdrop-filter: blur(10px); padding: 8px 16px; border-radius: 20px; display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); pointer-events: auto; border: 1px solid var(--border); }
 .brand-pill span { color: var(--yellow); }
-
-.car-marker-wrapper {
-    width: 46px; height: 46px; position: relative;
-    display: flex; justify-content: center; align-items: center;
-}
-.car-marker-img {
-    width: 100%; height: 100%; object-fit: contain;
-    transition: transform 0.3s linear;
-    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
-}
-
-#floatingActiveOrderBanner {
-    position: absolute; top: 70px; left: 15px; right: 15px; z-index: 50;
-    background: linear-gradient(135deg, #16bd79 0%, #0f9f63 100%);
-    color: white; padding: 14px; border-radius: 12px; text-align: center;
-    font-weight: 800; font-size: 15px; box-shadow: 0 6px 20px rgba(22, 189, 121, 0.4);
-    cursor: pointer; display: none; animation: pulseBanner 2s infinite;
-}
+.car-marker-wrapper { width: 46px; height: 46px; position: relative; display: flex; justify-content: center; align-items: center; }
+.car-marker-img { width: 100%; height: 100%; object-fit: contain; transition: transform 0.3s linear; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); }
+#floatingActiveOrderBanner { position: absolute; top: 70px; left: 15px; right: 15px; z-index: 50; background: linear-gradient(135deg, #16bd79 0%, #0f9f63 100%); color: white; padding: 14px; border-radius: 12px; text-align: center; font-weight: 800; font-size: 15px; box-shadow: 0 6px 20px rgba(22, 189, 121, 0.4); cursor: pointer; display: none; animation: pulseBanner 2s infinite; }
 @keyframes pulseBanner { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
-
-.gps-btn-floating {
-    position: absolute; right: 15px; bottom: 80px; z-index: 15;
-    background: white; color: #3b82f6;
-    border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 24px;
-    display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-    cursor: pointer; transition: transform 0.2s, background 0.2s;
-}
+.gps-btn-floating { position: absolute; right: 15px; bottom: 80px; z-index: 15; background: white; color: #3b82f6; border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.2s, background 0.2s; }
 .gps-btn-floating:active { transform: scale(0.9); background: #f0f0f0; }
 .gps-btn-floating.loading { animation: spin 1s linear infinite; pointer-events: none; }
 @keyframes spin { 100% { transform: rotate(360deg); } }
-
-#activeOrderPanel {
-    position: absolute; bottom: 70px; left: 10px; right: 10px; z-index: 10;
-    background: var(--panel-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 -5px 25px rgba(0,0,0,0.4);
-    padding: 16px; display: none; flex-direction: column; gap: 10px;
-    transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
+#activeOrderPanel { position: absolute; bottom: 70px; left: 10px; right: 10px; z-index: 10; background: var(--panel-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 -5px 25px rgba(0,0,0,0.4); padding: 16px; display: none; flex-direction: column; gap: 10px; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 #activeOrderPanel.show { transform: translateY(0); display: flex; }
-
 .passenger-header { display: flex; justify-content: space-between; align-items: center; }
 .passenger-name-box { display: flex; align-items: center; gap: 10px; }
 .passenger-name { font-weight: 800; font-size: 18px; }
 .order-price { font-size: 22px; font-weight: 900; color: var(--yellow); }
-
-.toggle-addr-btn {
-    background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text-muted);
-    padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
-    display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;
-}
+.toggle-addr-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; }
 .toggle-addr-btn:active { background: rgba(255,255,255,0.1); }
-
-.addresses-container {
-    display: none; flex-direction: column; gap: 8px;
-    padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1);
-}
+.addresses-container { display: none; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); }
 .addresses-container.expanded { display: flex; animation: fadeIn 0.3s ease; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
-
 .addr-line { display: flex; gap: 8px; font-size: 13px; line-height: 1.4; color: #e2e8f0; }
 .addr-line b { color: white; }
-
-.call-btn { 
-    background: rgba(22, 189, 121, 0.15); color: var(--green); text-decoration: none; 
-    padding: 8px 14px; border-radius: 10px; font-weight: 800; font-size: 14px; 
-    display: flex; align-items: center; gap: 5px; border: 1px solid rgba(22, 189, 121, 0.3);
-}
-
+.call-btn { background: rgba(22, 189, 121, 0.15); color: var(--green); text-decoration: none; padding: 8px 14px; border-radius: 10px; font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 5px; border: 1px solid rgba(22, 189, 121, 0.3); }
 .wait-timer { background: rgba(255, 204, 0, 0.15); border: 1px solid rgba(255, 204, 0, 0.3); color: var(--yellow); padding: 10px; border-radius: 10px; text-align: center; font-weight: 700; font-size: 14px; display: none; }
 .wait-timer.free { background: rgba(22, 189, 121, 0.15); border-color: rgba(22, 189, 121, 0.3); color: var(--green); }
-
 .action-buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 5px; }
 button { border: none; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 800; font-family: inherit; cursor: pointer; transition: transform 0.1s; display: flex; justify-content: center; align-items: center; gap: 8px; }
 button:active { transform: scale(0.98); }
@@ -116,48 +55,27 @@ button:disabled { opacity: 0.6; }
 .btn-purple { background: #8b5cf6; color: white; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
 .btn-red { background: var(--red); color: white; }
 .btn-gray { background: #334155; color: white; }
-
-.bottom-nav {
-    position: absolute; bottom: 0; left: 0; right: 0; height: 60px; z-index: 20;
-    background: #17191e; display: flex; justify-content: space-around; align-items: center;
-    border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom);
-}
-.nav-item {
-    color: var(--text-muted); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px;
-    font-size: 10px; font-weight: 600; cursor: pointer; transition: color 0.2s; width: 25%; position: relative;
-}
+.bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: 60px; z-index: 20; background: #17191e; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+.nav-item { color: var(--text-muted); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; cursor: pointer; transition: color 0.2s; width: 25%; position: relative; }
 .nav-item.active { color: var(--yellow); }
 .nav-item .icon { font-size: 22px; line-height: 1; }
 .nav-item.has-active-order .icon::after { content: ''; position: absolute; top: 0; right: 10px; width: 8px; height: 8px; background: var(--green); border-radius: 50%; border: 2px solid #17191e; }
-
-.badge { 
-    position: absolute; top: -5px; right: 25%; background: var(--red); color: white; 
-    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 10px; 
-    display: none; border: 2px solid #17191e;
-}
-
-.page-container {
-    position: absolute; top: 0; left: 0; width: 100%; height: calc(100% - 60px); z-index: 15;
-    background: var(--bg-dark); display: none; overflow-y: auto; padding: 15px; padding-bottom: 30px;
-}
+.badge { position: absolute; top: -5px; right: 25%; background: var(--red); color: white; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 10px; display: none; border: 2px solid #17191e; }
+.page-container { position: absolute; top: 0; left: 0; width: 100%; height: calc(100% - 60px); z-index: 15; background: var(--bg-dark); display: none; overflow-y: auto; padding: 15px; padding-bottom: 30px; }
 .page-container.active { display: block; animation: slideUp 0.3s ease; }
 @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-
 .page-header { font-size: 20px; font-weight: 900; color: white; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
 .logout-btn { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); padding: 8px 12px; border-radius: 8px; font-size: 12px; }
-
 .card { background: var(--panel-bg); border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); }
 .card-title { color: var(--yellow); font-size: 15px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
 .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stat-box { background: rgba(255,255,255,0.05); padding: 12px; border-radius: 12px; }
 .stat-box small { color: var(--text-muted); font-size: 11px; display: block; margin-bottom: 4px; }
 .stat-box strong { font-size: 18px; font-weight: 800; display: block; }
-
 .new-order-card { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 14px; margin-bottom: 10px; border: 1px solid var(--border); }
 .new-order-card .price { font-size: 20px; color: var(--yellow); font-weight: 900; margin-bottom: 8px; }
 .new-order-card .addr { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 10px; }
 .empty-state { text-align: center; color: var(--text-muted); padding: 40px 20px; font-style: italic; }
-
 .chat-box { background: rgba(0,0,0,0.2); border-radius: 12px; padding: 12px; height: calc(100vh - 220px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 .chat-msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.4; }
 .chat-msg.mine { background: #1a4d3e; align-self: flex-end; border-bottom-right-radius: 2px; }
@@ -165,11 +83,14 @@ button:disabled { opacity: 0.6; }
 .chat-input-box { display: flex; gap: 8px; }
 .chat-input-box input { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: white; border-radius: 12px; padding: 12px 16px; font-size: 15px; outline: none; }
 .chat-input-box button { padding: 0 20px; border-radius: 12px; background: var(--yellow); color: #111; font-size: 18px; }
-
 .loading-indicator { position: absolute; top: 80px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 700; display: none; z-index: 50; color: var(--yellow); }
 </style>
 </head>
 <body>
+
+<!-- ★★★ ЖАҢА: Дыбыс файлын жүктеу ★★★ -->
+<audio id="alertSound" src="taxi-alert.mp3" preload="auto"></audio>
+<!-- ★★★★★★★★★★★★★★★★★★★★★★★★★★ -->
 
 <div id="map"></div>
 
@@ -262,10 +183,12 @@ button:disabled { opacity: 0.6; }
 
 <script src="https://mapgl.2gis.com/api/js/v1"></script>
 <script>
+// ... (translations объектісі сол қалпында, өзгеріссіз қалады) ...
+// ★ Орын үнемдеу үшін translations-ты қайта жазбаймын, сендегі кодта бар. ★
+
 const translations = {
     kk: {
-        page_title: "TULPAR TAXI — Жүргізуші",
-        btn_logout: "Шығу", banner_active_order: "🚕 Ағымдағы сапарға оралу →", msg_loading: "⏳ Жүктелуде...",
+        page_title: "TULPAR TAXI — Жүргізуші", btn_logout: "Шығу", banner_active_order: "🚕 Ағымдағы сапарға оралу →", msg_loading: "⏳ Жүктелуде...",
         passenger_default: "Жолаушы", btn_call: "📞 Қоңырау", btn_show_addr: "📍 Мекенжайды көрсету", btn_hide_addr: "📍 Мекенжайды жасыру",
         loading: "Жүктелуде...", timer_free: "⏱ 5:00 тегін күту", title_new_orders: "🟢 Жаңа тапсырыстар", btn_refresh: "🔄 Жаңарту",
         title_stats: "📊 Менің статистикам", stats_general: "📈 Жалпы көрсеткіштер", stats_rides: "Орындалған сапар", stats_gross: "Жалпы айналым",
@@ -315,7 +238,7 @@ const translations = {
 };
 
 let currentLang = localStorage.getItem('tulpar_language') || 'kk';
-
+// ... (applyLanguage функциясы сол қалпында) ...
 function applyLanguage(lang) {
     currentLang = lang;
     if (translations[lang] && translations[lang].page_title) document.title = translations[lang].page_title;
@@ -347,10 +270,8 @@ let isAddrExpanded = false;
 let currentDriverLat = null;
 let currentDriverLng = null;
 
-// ★★★ ЖАҢА: Картаның fitBounds күйін есте сақтау ★★★
 let lastFittedRouteKey = null;
 let lastDrawnRouteKey = null;
-// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
 let globalChatCheck = null;
 async function checkUnreadChat() {
@@ -424,7 +345,6 @@ function switchTab(tab) {
     if (tab === 'map') {
         document.getElementById('map').style.display = 'block';
         document.getElementById('gpsBtn').style.display = 'flex';
-        // ★ МАҢЫЗДЫ: Картаны "секіртетін" setZoom алынып тасталды
         document.querySelectorAll('.page-container').forEach(el => el.classList.remove('active'));
         document.getElementById('mapHeader').style.display = 'flex';
         document.getElementById('floatingActiveOrderBanner').style.display = 'none';
@@ -451,7 +371,6 @@ function updateActivePanelUI(order) {
         if (pickupMarker) pickupMarker.destroy(); 
         if (destMarker) destMarker.destroy();
         routeLine = null; pickupMarker = null; destMarker = null;
-        // ★ Жаңа тапсырыс келгенде fitBounds қайта жасалуы үшін кэшті тазалау
         lastFittedRouteKey = null;
         lastDrawnRouteKey = null;
         document.getElementById('nav-map').classList.remove('has-active-order');
@@ -497,16 +416,10 @@ function updateActivePanelUI(order) {
     }
 }
 
-// ★★★ ТҮЗЕТІЛГЕН ФУНКЦИЯ: fitBounds тек бір рет ★★★
 function drawMapRoute(order, toPassenger) {
     if (!map || !order.pickup_latitude) return;
-    
     const routeKey = `${order.id}_${toPassenger ? 'to_pickup' : 'to_dest'}`;
-    
-    // Егер бұл маршрут дәл осы күйде бұрын салынған болса — ештеңе істемейміз
-    if (lastDrawnRouteKey === routeKey && routeLine) {
-        return;
-    }
+    if (lastDrawnRouteKey === routeKey && routeLine) return;
     
     const pickupPos = [Number(order.pickup_longitude), Number(order.pickup_latitude)];
     const destPos = [Number(order.destination_longitude), Number(order.destination_latitude)];
@@ -515,16 +428,8 @@ function drawMapRoute(order, toPassenger) {
     if (destMarker) destMarker.destroy(); 
     if (routeLine) routeLine.destroy();
 
-    pickupMarker = new mapgl.HtmlMarker(map, { 
-        coordinates: pickupPos, 
-        html: '<div style="background:#ffcc00;color:#111;padding:4px 8px;border-radius:6px;font-weight:bold;font-size:12px;border:2px solid #fff;">📍</div>', 
-        anchor: [0.5, 1] 
-    });
-    destMarker = new mapgl.HtmlMarker(map, { 
-        coordinates: destPos, 
-        html: '<div style="background:#101114;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;font-size:12px;border:2px solid #fff;">🏁</div>', 
-        anchor: [0.5, 1] 
-    });
+    pickupMarker = new mapgl.HtmlMarker(map, { coordinates: pickupPos, html: '<div style="background:#ffcc00;color:#111;padding:4px 8px;border-radius:6px;font-weight:bold;font-size:12px;border:2px solid #fff;">📍</div>', anchor: [0.5, 1] });
+    destMarker = new mapgl.HtmlMarker(map, { coordinates: destPos, html: '<div style="background:#101114;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;font-size:12px;border:2px solid #fff;">🏁</div>', anchor: [0.5, 1] });
 
     let startCoord = toPassenger ? (driverMarker ? driverMarker.getCoordinates() : pickupPos) : pickupPos;
     let endCoord = toPassenger ? pickupPos : destPos;
@@ -532,23 +437,12 @@ function drawMapRoute(order, toPassenger) {
     fetch(`https://router.project-osrm.org/route/v1/driving/${startCoord[0]},${startCoord[1]};${endCoord[0]},${endCoord[1]}?overview=full&geometries=geojson`)
         .then(r => r.json()).then(data => {
             if (data.code === 'Ok' && data.routes.length > 0) {
-                routeLine = new mapgl.Polyline(map, { 
-                    coordinates: data.routes[0].geometry.coordinates, 
-                    width: 6, 
-                    color: '#3b82f6' 
-                });
+                routeLine = new mapgl.Polyline(map, { coordinates: data.routes[0].geometry.coordinates, width: 6, color: '#3b82f6' });
                 lastDrawnRouteKey = routeKey;
-                
-                // ★★★ fitBounds тек БІР РЕТ — пайдаланушы картаны өзгертсе, қайта секірмейді ★★★
                 if (lastFittedRouteKey !== routeKey) {
                     const coords = data.routes[0].geometry.coordinates;
-                    const lats = coords.map(c => c[1]); 
-                    const lngs = coords.map(c => c[0]);
-                    map.fitBounds({ 
-                        southWest: [Math.min(...lngs), Math.min(...lats)], 
-                        northEast: [Math.max(...lngs), Math.max(...lats)], 
-                        padding: { top: 100, bottom: 250, left: 50, right: 50 } 
-                    });
+                    const lats = coords.map(c => c[1]); const lngs = coords.map(c => c[0]);
+                    map.fitBounds({ southWest: [Math.min(...lngs), Math.min(...lats)], northEast: [Math.max(...lngs), Math.max(...lats)], padding: { top: 100, bottom: 250, left: 50, right: 50 } });
                     lastFittedRouteKey = routeKey;
                 }
             }
@@ -714,10 +608,54 @@ async function logout() {
     window.location.href = "driver-login.html";
 }
 
-let audioCtx = null;
-function initAudio() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {} }
-document.body.addEventListener('click', initAudio, { once: true });
-function playSound() { if (!audioCtx) return; try { const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.type = 'square'; osc.frequency.value = 880; osc.connect(gain); gain.connect(audioCtx.destination); gain.gain.setValueAtTime(0, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(1, audioCtx.currentTime + 0.05); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3); osc.start(); osc.stop(audioCtx.currentTime + 0.3); if (navigator.vibrate) navigator.vibrate([300, 100, 300]); } catch (e) {} }
+// ★★★ ЖАҢА: ҚАТТЫ ДЫБЫС ФУНКЦИЯСЫ ★★★
+function playSound() {
+    const audioEl = document.getElementById('alertSound');
+    if (audioEl) {
+        // Дыбысты басынан бастау
+        audioEl.currentTime = 0;
+        // Дыбысты 100% қаттылыққа қою
+        audioEl.volume = 1.0;
+        
+        // Ойнату (Play)
+        const playPromise = audioEl.play();
+        
+        if (playPromise !== undefined) {
+            playPromise.catch(error => {
+                // Егер браузер рұқсат бермесе, ескі әдіспен (дыбыс шықпаса да) дірілдетеміз
+                console.log("Audio play error:", error);
+                if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500]);
+            });
+        }
+    } else {
+        // Резервтік нұсқа: дірілдету
+        if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500]);
+    }
+}
+
+// ★★★ ЖАҢА: ЭКРАН ӨШКЕНДЕ ДЕ ЖҰМЫС ІСТЕУ (Wake Lock) ★★★
+let wakeLock = null;
+async function requestWakeLock() {
+    try {
+        if ('wakeLock' in navigator) {
+            wakeLock = await navigator.wakeLock.request('screen');
+            console.log('✅ Wake Lock активтелді');
+            wakeLock.addEventListener('release', () => {
+                console.log('Wake Lock босатылды');
+            });
+        }
+    } catch (err) {
+        console.warn(`Wake Lock қатесі: ${err.name}, ${err.message}`);
+    }
+}
+
+// Экран қайта қосылғанда Wake Lock-ты қайта сұраймыз
+document.addEventListener('visibilitychange', async () => {
+    if (wakeLock !== null && document.visibilityState === 'visible') {
+        await requestWakeLock();
+    }
+});
+// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
 function toggleAddress() {
     isAddrExpanded = !isAddrExpanded;
@@ -734,6 +672,9 @@ function toggleAddress() {
 document.addEventListener('DOMContentLoaded', () => {
     applyLanguage(currentLang);
     initMap(); 
+    
+    // Экран өшпеуі үшін рұқсат сұраймыз
+    requestWakeLock();
     
     setDriverOnline().then(() => {
         loadOrdersData();
