@@ -99,6 +99,59 @@ export default async function handler(req, res) {
   const action = req.query?.action || req.body?.action;
   const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
 
+  // ==========================================
+  // ★★★ ЖАҢА: ТІРКЕЛУ ФУНКЦИЯСЫ ★★★
+  // ==========================================
+  if (action === "register" && req.method === "POST") {
+    const { name, phone } = req.body || {};
+
+    if (!name || !phone) {
+      return res.status(400).json({ success: false, message: "Аты-жөні және телефон нөмірі міндетті!" });
+    }
+
+    const cleanPhone = normalizePhone(phone);
+
+    // Бұл номер бұрын тіркелген бе, тексереміз
+    const checkRes = await fetch(`${URL}/rest/v1/drivers?phone=eq.${encodeURIComponent(cleanPhone)}&select=id`, { headers });
+    const existing = await checkRes.json();
+    if (existing.length > 0) {
+      return res.status(409).json({ success: false, message: "Бұл телефон нөмірі бұрын тіркелген! Жүйеге кіріңіз." });
+    }
+
+    // Әдепкі құпиясөз жасаймыз (өйткені формада құпиясөз сұралмайды)
+    const defaultPassword = "123456"; 
+    const salt = crypto.randomBytes(16).toString("hex");
+    const derived = await scrypt(defaultPassword, salt, 64, { N: 16384, r: 8, p: 1 });
+    const passwordHash = `scrypt$${salt}$${derived.toString("hex")}`;
+
+    // Supabase базасына жаңа жүргізушіні қосамыз
+    const insertRes = await fetch(`${URL}/rest/v1/drivers`, {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({
+        full_name: name, // ЕСКЕРТУ: Егер базада баған аты 'name' болса, осы жерді 'name: name' деп өзгертіңіз
+        phone: cleanPhone,
+        password_hash: passwordHash,
+        is_online: false,
+        is_blocked: false
+      })
+    });
+
+    if (!insertRes.ok) {
+      const errText = await insertRes.text();
+      console.error("Supabase Error:", errText);
+      return res.status(500).json({ success: false, message: "Дерекқорға жазу кезінде қате кетті" });
+    }
+
+    return res.status(201).json({ 
+      success: true, 
+      message: "Сәтті тіркелдіңіз! Жүйеге кіру үшін әдепкі құпиясөз: 123456" 
+    });
+  }
+
+  // ==========================================
+  // КІРУ ФУНКЦИЯСЫ
+  // ==========================================
   if (action === "login" && req.method === "POST") {
     const { phone, password } = req.body || {};
     const cleanPhone = normalizePhone(phone);
@@ -182,15 +235,13 @@ export default async function handler(req, res) {
     const dLat = driverData.current_latitude;
     const dLon = driverData.current_longitude;
 
-    // БАРЛЫҚ ЖАҢА ТАПСЫРЫСТАРДЫ АЛАМЫЗ
     const nRes = await fetch(`${URL}/rest/v1/orders?status=eq.searching&select=*&order=created_at.asc`, { headers });
     const allNewOrders = await nRes.json();
 
-    // КЕШІГУДІ ТОҚТАТУ ҮШІН УАҚЫТ ШЕКТЕУІН АЛЫП ТАСТАДЫҚ (30 км-ге дейін бірден көрінеді)
     const filteredNewOrders = allNewOrders.filter(order => {
       if (!dLat || !dLon || !order.pickup_latitude) return true;
       const distance = getDistanceKm(dLat, dLon, order.pickup_latitude, order.pickup_longitude);
-      return distance <= 30; // 30 км-ге дейінгілердің барлығын бірден көрсетеміз
+      return distance <= 30;
     });
 
     const mRes = await fetch(`${URL}/rest/v1/orders?driver_id=eq.${driverId}&status=in.(accepted,in_progress)&select=id,passenger_name,passenger_phone,pickup_address,destination_address,car_class,distance_km,price,status,created_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude,driver_arrived_at,waiting_fee,waiting_minutes,free_wait_until&order=created_at.desc`, { headers });
@@ -294,5 +345,6 @@ export default async function handler(req, res) {
     return res.status(201).json({ success: true });
   }
 
+  // БАСҚА ДА ӘРЕКЕТТЕР ҚОСЫЛҒАН ЖОҚ, ОСЫ ЖЕРДЕ АЯҚТАЛАДЫ
   return res.status(400).json({ success: false, message: "Белгісіз әрекет" });
 }
