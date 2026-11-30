@@ -171,9 +171,7 @@ div[class*="controls"] {
 </head>
 <body>
 
-<!-- ★★★ ЖАҢА: Дыбыс файлы ★★★ -->
 <audio id="alertSound" src="taxi-alert.mp3" preload="auto"></audio>
-<!-- ★★★★★★★★★★★★★★★★★★★★★★★★★ -->
 
 <div id="toastContainer"></div>
 
@@ -615,7 +613,17 @@ let startPoint=null, endPoint=null;
 let startMarker=null, endMarker=null, routeLine=null;
 let userGpsMarker = null;
 let distanceKm=0, durationMin=0, routeReady=false, selectedCar='economy', currentPrices={};
-const prices = { economy: { base: 0, km: 100 }, comfort: { base: 200, km: 150 }, plus: { base: 500, km: 200 } };
+
+// ★★★ ЖАҢА БАҒА САЯСАТЫ ★★★
+const prices = {
+    economy: { base: 350, km: 60 },   // Эконом
+    comfort: { base: 450, km: 75 },   // Бизнес
+    plus:    { base: 700, km: 95 }    // Бизнес+
+};
+const INTERCITY_THRESHOLD_KM = 15;   // 15 км-ден асса — қалааралық
+const INTERCITY_MULTIPLIER = 1.4;    // Қалааралық коэффициент
+// ★★★★★★★★★★★★★★★★★★★★★★★★★★★
+
 let savedName = localStorage.getItem('tulpar_passenger_name');
 let savedPhone = localStorage.getItem('tulpar_passenger_phone');
 let mapMode = 'pickup'; 
@@ -929,19 +937,43 @@ async function getRoute(){
   }catch(e){ console.error(e); return false; }
 }
 
+// ★★★ ЖАҢА: Қалалық/Қалааралық баға есептеу ★★★
 function calculatePrices(){
-    for(const k in prices){ currentPrices[k] = Math.round(prices[k].base + (distanceKm * prices[k].km)); }
-    document.getElementById('priceEconomy').textContent=currentPrices.economy.toLocaleString('kk-KZ')+' ₸';
-    document.getElementById('priceComfort').textContent=currentPrices.comfort.toLocaleString('kk-KZ')+' ₸';
-    document.getElementById('pricePlus').textContent=currentPrices.plus.toLocaleString('kk-KZ')+' ₸';
+    const isIntercity = distanceKm > INTERCITY_THRESHOLD_KM;
+    const multiplier = isIntercity ? INTERCITY_MULTIPLIER : 1.0;
+    
+    for(const k in prices){ 
+        let price = prices[k].base + (distanceKm * prices[k].km);
+        price = price * multiplier;
+        currentPrices[k] = Math.round(price);
+    }
+    
+    document.getElementById('priceEconomy').textContent = currentPrices.economy.toLocaleString('kk-KZ') + ' ₸';
+    document.getElementById('priceComfort').textContent = currentPrices.comfort.toLocaleString('kk-KZ') + ' ₸';
+    document.getElementById('pricePlus').textContent = currentPrices.plus.toLocaleString('kk-KZ') + ' ₸';
 }
+// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+
 function safe(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
+// ★★★ ЖАҢА: Қалааралық ескертуімен ★★★
 function continueToCars(){
     if(!routeReady){showToast(translations[currentLang].input_to, 'error');return}
-    document.getElementById('routeSummary').innerHTML=`📍 ${safe(document.getElementById('from').value)}<br>🏁 ${safe(document.getElementById('to').value)}<br>📏 ${distanceKm.toFixed(1)} км`;
+    
+    const isIntercity = distanceKm > INTERCITY_THRESHOLD_KM;
+    let summaryHTML = `📍 ${safe(document.getElementById('from').value)}<br>🏁 ${safe(document.getElementById('to').value)}<br>📏 ${distanceKm.toFixed(1)} км`;
+    
+    if (isIntercity) {
+        summaryHTML += `<div style="background:#fff3cd; border:1px solid #ffc107; padding:10px; border-radius:10px; margin-top:10px; color:#856404; font-size:13px;">
+            🛣 <b>Қалааралық сапар</b><br>
+            Бағаға 1.4x қалааралық коэффициент қосылды.
+        </div>`;
+    }
+    
+    document.getElementById('routeSummary').innerHTML = summaryHTML;
     showPage('page2');
 }
+// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
 function selectCar(k){
     selectedCar=k;
@@ -1081,12 +1113,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     checkActiveOrder(); 
     checkProfile(); 
     
-    // ★ Экран өшпеуі үшін рұқсат сұраймыз және дыбыс рұқсатын аламыз
     requestWakeLock();
-    document.body.addEventListener('click', function initAudio() {
-        // Браузер дыбыс шығаруға рұқсат алуы үшін бір рет басу керек
-        document.removeEventListener('click', initAudio);
-    }, { once: true });
 });
 </script>
 </body>
