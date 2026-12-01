@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--yellow:#ffcc00;--black:#101114;--green:#16bd79;--light-panel:#ffffff;--light-input:#f2f3f5;--blue:#3b82f6}
+:root{--yellow:#ffcc00;--black:#101114;--green:#16bd79;--light-panel:#ffffff;--light-input:#f2f3f5;--blue:#3b82f6;--red:#ef4444}
 
 html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background: var(--black); color: #171717; -webkit-font-smoothing: antialiased; overflow: hidden; height: 100dvh; width: 100vw; position: fixed; top: 0; left: 0; overscroll-behavior: none;}
 #map{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;background:#dce9e9}
@@ -763,18 +763,14 @@ function switchService(type) {
     }
 }
 
-// ★★★ ТҮЗЕТІЛГЕН: Пинді басқанда мекенжайды растау терезесі шығады ★★★
 async function confirmCenterPoint() {
     if (!map) return;
-    
-    // 1. Пинді басуға рұқсат етілген кезде ғана істейміз
     if (mapMode !== 'pickup' && mapMode !== 'destination') return;
 
     const center = map.getCenter();
     const lat = center[1];
     const lon = center[0];
 
-    // Жүктелу үстінде екенін көрсетеміз
     const label = document.getElementById('centerPinLabel');
     const oldText = label.innerText;
     label.innerText = "Анықталуда...";
@@ -782,33 +778,23 @@ async function confirmCenterPoint() {
 
     try {
         const addr = await reverseAddress({ lat, lon });
-        
-        // Мекенжай табылған соң, терезе (Bottom Sheet) шығарамыз
         showConfirmAddressSheet(addr, lat, lon);
-
     } catch (e) {
         showToast("Мекенжайды анықтау мүмкін болмады", "error");
     } finally {
-        // Жазуды қалпына келтіреміз
         label.innerText = mapMode === 'pickup' ? translations[currentLang].pin_pickup : translations[currentLang].pin_dest;
         label.style.color = "#000";
     }
 }
 
-// ★★★ ЖАҢА: Мекенжайды растау терезесін көрсету функциясы ★★★
 function showConfirmAddressSheet(address, lat, lon) {
-    // Бар болса, ескі терезені өшіреміз
     let oldSheet = document.getElementById('confirmAddressSheet');
     if (oldSheet) oldSheet.remove();
 
-    // Жаңа терезе жасаймыз
     const sheet = document.createElement('div');
     sheet.id = 'confirmAddressSheet';
-    
-    // ★ ТҮЗЕТУ: Мекенжайды қауіпсіз түрде өткізу үшін encodeURIComponent қолданамыз
     const safeAddress = encodeURIComponent(address);
 
-    // Терезенің ішіндегі мазмұны
     sheet.innerHTML = `
         <div style="width: 40px; height: 5px; background: #ddd; border-radius: 10px; margin: 0 auto 15px auto;"></div>
         <div style="font-size: 14px; color: #666; margin-bottom: 5px;">Таңдалған мекенжай:</div>
@@ -820,12 +806,9 @@ function showConfirmAddressSheet(address, lat, lon) {
     `;
 
     document.body.appendChild(sheet);
-
-    // Анимациямен төменнен шығарамыз
     setTimeout(() => { sheet.style.bottom = '0'; }, 10);
 }
 
-// ★★★ ЖАҢА: Терезені жабу ★★★
 function closeConfirmAddressSheet() {
     const sheet = document.getElementById('confirmAddressSheet');
     if (sheet) {
@@ -834,15 +817,11 @@ function closeConfirmAddressSheet() {
     }
 }
 
-// ★★★ ЖАҢА: Расталған мекенжайды тағайындау ★★★
 function applyConfirmedAddress(lat, lon, address) {
-    // Егер бұл функция шақырылса, мекенжай табылды деген сөз
     if (mapMode === 'pickup') {
         setPointFromSearch('from', lat, lon, address);
-        // Егер 'to' таңдалған болса, маршрутты саламыз
         if (endPoint) { getRoute(); } 
         else { 
-            // 'to' таңдалмаған болса, пинді қайтадан шығарамыз
             mapMode = 'destination';
             document.getElementById('centerPin').classList.add('show');
             document.getElementById('centerPinLabel').innerText = translations[currentLang].pin_dest;
@@ -851,20 +830,351 @@ function applyConfirmedAddress(lat, lon, address) {
         }
     } else if (mapMode === 'destination') {
         setPointFromSearch('to', lat, lon, address);
-        // Егер 'from' таңдалған болса, маршрутты саламыз
         if (startPoint) { getRoute(); }
     }
     closeConfirmAddressSheet();
 }
 
-// ... (Жалғасы: getRoute, calculatePrices, continueToCars, makeOrder және т.б. функциялар өзгеріссіз қалады) ...
-document.addEventListener('DOMContentLoaded',()=>{
+// ==========================================
+// ★ ЖЕТІСПЕЙТІН ФУНКЦИЯЛАРДЫ ТОЛЫҚТЫРУ ★
+// ==========================================
+
+function setPointFromSearch(type, lat, lon, address) {
+    const point = { lat: lat, lon: lon, address: address };
+    
+    if (type === 'from') {
+        startPoint = point;
+        document.getElementById('from').value = address.split(',')[0];
+        document.getElementById('clearFrom').classList.add('show');
+        if (startMarker) startMarker.destroy();
+        startMarker = new mapgl.Marker(map, { coordinates: [lon, lat] });
+    } else {
+        endPoint = point;
+        document.getElementById('to').value = address.split(',')[0];
+        document.getElementById('clearTo').classList.add('show');
+        if (endMarker) endMarker.destroy();
+        endMarker = new mapgl.Marker(map, { coordinates: [lon, lat] });
+    }
+
+    if (startPoint && endPoint) {
+        getRoute();
+    }
+    updateButtonState();
+}
+
+async function getRoute() {
+    if (!startPoint || !endPoint) return;
+    
+    mapMode = 'route_ready';
+    document.getElementById('centerPin').classList.remove('show');
+    
+    try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${startPoint.lon},${startPoint.lat};${endPoint.lon},${endPoint.lat}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.code === 'Ok' && data.routes.length > 0) {
+            distanceKm = data.routes[0].distance / 1000;
+            durationMin = data.routes[0].duration / 60;
+
+            if (routeLine) routeLine.destroy();
+            routeLine = new mapgl.Polyline(map, {
+                coordinates: data.routes[0].geometry.coordinates,
+                width: 6,
+                color: '#3b82f6',
+                zIndex: 10
+            });
+
+            const bounds = data.routes[0].geometry.coordinates;
+            map.fitBounds(bounds, { padding: { top: 150, bottom: 300, left: 50, right: 50 } });
+
+            calculatePrices();
+        }
+    } catch (e) {
+        showToast('Маршрутты салу мүмкін болмады', 'error');
+    }
+}
+
+function calculatePrices() {
+    currentPrices = {};
+    for (const carType in prices) {
+        const p = prices[carType];
+        let total = p.base + (distanceKm * p.km);
+        
+        if (distanceKm > INTERCITY_THRESHOLD_KM) {
+            total = total * INTERCITY_MULTIPLIER;
+        }
+        
+        currentPrices[carType] = Math.round(total / 50) * 50;
+    }
+
+    document.getElementById('priceEconomy').textContent = currentPrices.economy.toLocaleString('kk-KZ') + ' ₸';
+    document.getElementById('priceComfort').textContent = currentPrices.comfort.toLocaleString('kk-KZ') + ' ₸';
+    document.getElementById('pricePlus').textContent = currentPrices.plus.toLocaleString('kk-KZ') + ' ₸';
+}
+
+function updateButtonState() {
+    const btn = document.getElementById('continueBtn');
+    if (startPoint && endPoint) {
+        btn.style.display = 'flex';
+    } else {
+        btn.style.display = 'none';
+    }
+}
+
+function continueToCars() {
+    if (!startPoint || !endPoint) {
+        showToast('Мекенжайларды таңдаңыз', 'error');
+        return;
+    }
+    
+    document.getElementById('routeSummary').innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:8px;">
+            <div>🟢 <b>Қайдан:</b> ${startPoint.address.split(',')[0]}</div>
+            <div>🔴 <b>Қайда:</b> ${endPoint.address.split(',')[0]}</div>
+            <div style="margin-top:5px; color:#666; font-size:13px;">📍 Қашықтық: ${distanceKm.toFixed(1)} км • ⏱ Уақыт: ${Math.round(durationMin)} мин</div>
+        </div>
+    `;
+    showPage('page2');
+}
+
+function selectCar(type) {
+    selectedCar = type;
+    document.querySelectorAll('.car').forEach(c => c.classList.remove('selected'));
+    document.getElementById(type).classList.add('selected');
+}
+
+function continueToDetails() {
+    const summary = `
+        <div style="display:flex; flex-direction:column; gap:8px;">
+            <div>🟢 <b>Қайдан:</b> ${startPoint.address.split(',')[0]}</div>
+            <div>🔴 <b>Қайда:</b> ${endPoint.address.split(',')[0]}</div>
+            <div>🚘 <b>Көлік:</b> ${selectedCar === 'economy' ? 'Эконом' : (selectedCar === 'comfort' ? 'Бизнес' : 'Бизнес+')}</div>
+            <div>💰 <b>Баға:</b> ${currentPrices[selectedCar].toLocaleString('kk-KZ')} ₸</div>
+        </div>
+    `;
+    document.getElementById('passengerSummary').innerHTML = summary;
+
+    if (savedName && savedPhone) {
+        document.getElementById('savedPassenger').style.display = 'flex';
+        document.getElementById('passengerInputs').style.display = 'none';
+        document.getElementById('savedName').textContent = savedName;
+        document.getElementById('savedPhone').textContent = savedPhone;
+    } else {
+        document.getElementById('savedPassenger').style.display = 'none';
+        document.getElementById('passengerInputs').style.display = 'block';
+    }
+
+    showPage('page3');
+}
+
+function editPassenger() {
+    document.getElementById('savedPassenger').style.display = 'none';
+    document.getElementById('passengerInputs').style.display = 'block';
+    document.getElementById('name').value = savedName || '';
+    document.getElementById('phone').value = savedPhone || '';
+}
+
+async function makeOrder() {
+    let name = savedName;
+    let phone = savedPhone;
+
+    if (document.getElementById('passengerInputs').style.display !== 'none') {
+        name = document.getElementById('name').value.trim();
+        phone = document.getElementById('phone').value.trim();
+    }
+
+    if (!name || !phone) {
+        showToast('Атыңыз бен телефон нөміріңізді енгізіңіз', 'error');
+        return;
+    }
+
+    savedName = name; savedPhone = phone;
+    localStorage.setItem('tulpar_passenger_name', name);
+    localStorage.setItem('tulpar_passenger_phone', phone);
+
+    const btn = document.getElementById('orderBtn');
+    btn.disabled = true; btn.textContent = 'Жіберілуде...';
+
+    const orderData = {
+        name: name,
+        phone: phone,
+        from: startPoint.address.split(',')[0],
+        to: endPoint.address.split(',')[0],
+        car: selectedCar === 'economy' ? 'Эконом' : (selectedCar === 'comfort' ? 'Бизнес' : 'Бизнес+'),
+        distance: distanceKm.toFixed(1),
+        price: currentPrices[selectedCar],
+        pickup_latitude: startPoint.lat,
+        pickup_longitude: startPoint.lon,
+        destination_latitude: endPoint.lat,
+        destination_longitude: endPoint.lon
+    };
+
+    try {
+        const response = await fetch('/api/order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(orderData)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error || 'Серверде қате');
+
+        if (result.orderId && result.trackingToken) {
+            localStorage.setItem("urzhar_taxi_order_id", result.orderId);
+            localStorage.setItem("urzhar_taxi_tracking_token", result.trackingToken);
+            
+            document.getElementById('finalSummary').innerHTML = `
+                <div style="text-align:left; line-height:1.8; font-size:14px;">
+                    <div>🚖 <b>${orderData.car}</b> • ${orderData.price.toLocaleString('kk-KZ')} ₸</div>
+                    <div>📍 ${orderData.from}</div>
+                    <div>🏁 ${orderData.to}</div>
+                </div>
+            `;
+            showPage('page4');
+            playSound();
+            
+            setTimeout(() => {
+                window.location.href = 'passenger-tracking.html';
+            }, 3000);
+        } else {
+            throw new Error('Серверден жауап дұрыс келмеді');
+        }
+    } catch (e) {
+        showToast(e.message || 'Тапсырыс беру мүмкін болмады', 'error');
+        btn.disabled = false; 
+        btn.textContent = translations[currentLang].btn_order;
+    }
+}
+
+function backToMap() {
+    showPage('page1');
+    if (map) {
+        setTimeout(() => { map.setZoom(map.getZoom()); }, 100);
+    }
+}
+
+function checkProfile() {
+    const user = JSON.parse(localStorage.getItem('urzhar_user') || 'null');
+    if (user && user.name) {
+        let displayName = user.name;
+        if (user.name === 'Жолаушы' || user.name === 'Пассажир' || user.name === 'Passenger') {
+            displayName = translations[currentLang].passenger_default;
+        }
+        const profileBtn = document.getElementById('menuProfileBtn');
+        if (profileBtn) profileBtn.innerHTML = `👤 <b style="color:var(--blue)">${displayName}</b>`;
+    }
+}
+
+function clearPoint(type) {
+    if (type === 'A') {
+        startPoint = null;
+        document.getElementById('from').value = '';
+        document.getElementById('clearFrom').classList.remove('show');
+        if (startMarker) { startMarker.destroy(); startMarker = null; }
+    } else {
+        endPoint = null;
+        document.getElementById('to').value = '';
+        document.getElementById('clearTo').classList.remove('show');
+        if (endMarker) { endMarker.destroy(); endMarker = null; }
+    }
+    
+    if (routeLine) { routeLine.destroy(); routeLine = null; }
+    mapMode = 'pickup';
+    document.getElementById('centerPin').classList.add('show');
+    updateButtonState();
+}
+
+async function registerDriver() {
+    const name = document.getElementById('regName').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    
+    if (!name || !phone) {
+        showToast('Аты-жөні мен телефонын толтырыңыз', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('driverRegisterBtn');
+    const msg = document.getElementById('driverRegisterMessage');
+    btn.disabled = true;
+    btn.textContent = 'Жіберілуде...';
+    msg.innerHTML = '';
+
+    try {
+        const formData = new FormData();
+        formData.append('name', name);
+        formData.append('phone', phone);
+        formData.append('carBrand', document.getElementById('carBrand').value);
+        formData.append('carModel', document.getElementById('carModel').value);
+        formData.append('carYear', document.getElementById('carYear').value);
+        formData.append('carNumber', document.getElementById('carNumber').value);
+        formData.append('carClass', document.getElementById('carClass').value);
+
+        const carPhoto = document.getElementById('carPhoto').files[0];
+        if (carPhoto) formData.append('carPhoto', carPhoto);
+        const idFront = document.getElementById('idCardFront').files[0];
+        if (idFront) formData.append('idCardFront', idFront);
+        const idBack = document.getElementById('idCardBack').files[0];
+        if (idBack) formData.append('idCardBack', idBack);
+        const license = document.getElementById('driverLicense').files[0];
+        if (license) formData.append('driverLicense', license);
+        const selfie = document.getElementById('selfiePhoto').files[0];
+        if (selfie) formData.append('selfie', selfie);
+
+        const response = await fetch('/api/driver-register', {
+            method: 'POST',
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            msg.style.color = 'green';
+            msg.textContent = '✅ Өтінім сәтті қабылданды! Админ тексергеннен кейін хабарласамыз.';
+            btn.textContent = 'ЖІБЕРІЛДІ';
+        } else {
+            throw new Error(result.error || 'Қате шықты');
+        }
+    } catch (e) {
+        msg.style.color = 'red';
+        msg.textContent = '❌ Қате: ' + (e.message || 'Сервермен байланыс жоқ');
+        btn.disabled = false;
+        btn.textContent = translations[currentLang].btn_send_req;
+    }
+}
+
+function setupPhotoPreview(inputId, previewId) {
+    const input = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    if (input && preview) {
+        input.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    preview.src = ev.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
     applyLanguage(currentLang);
     initMap(); 
     updateButtonState(); 
     checkActiveOrder(); 
     checkProfile(); 
     requestWakeLock();
+
+    setupPhotoPreview('carPhoto', 'carPhotoPreview');
+    setupPhotoPreview('idCardFront', 'idCardFrontPreview');
+    setupPhotoPreview('idCardBack', 'idCardBackPreview');
+    setupPhotoPreview('driverLicense', 'driverLicensePreview');
+    setupPhotoPreview('selfiePhoto', 'selfiePreview');
 });
 </script>
 </body>
