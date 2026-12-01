@@ -38,7 +38,6 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .ic-price-btn:active { background: #f0f0f0; }
 .ic-price-value { font-size: 32px; font-weight: 900; color: #111; min-width: 120px; text-align: center; }
 
-/* Қалааралық беттегі батырма */
 .ic-bottom-btn { width: calc(100% - 40px); margin: 20px auto; background: var(--indriver-green); color: #111; font-weight: 800; font-size: 18px; padding: 18px; border-radius: 20px; border: none; cursor: pointer; box-shadow: 0 4px 15px rgba(182, 232, 76, 0.4); text-align: center; display: block; }
 
 /* ★ ТӨМЕНГІ НАВИГАЦИЯ (Тек қалааралық бетте) ★ */
@@ -71,7 +70,8 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .service-tab { flex: 1; text-align: center; padding: 12px 10px; font-weight: 800; font-size: 14px; border-radius: 26px; cursor: pointer; transition: all 0.3s ease; color: #666; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .service-tab.active { background: var(--blue); color: white; box-shadow: 0 2px 8px rgba(59,130,246,0.4); }
 
-.center-pin {position: absolute; top: 55%; left: 50%; transform: translate(-50%, -100%); z-index: 50; pointer-events: auto; cursor: pointer; display: none; flex-direction: column; align-items: center; transition: transform 0.1s;}
+/* ★ ПИН (Адам белгісі) - Дәл ортаға қағылған ★ */
+.center-pin {position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%); z-index: 50; pointer-events: auto; cursor: pointer; display: none; flex-direction: column; align-items: center; transition: transform 0.1s;}
 .center-pin:active {transform: translate(-50%, -100%) scale(0.9);}
 .center-pin.show {display: flex;}
 .center-pin-label {background: white; padding: 8px 14px; border-radius: 12px; font-weight: 800; font-size: 14px; color: black; margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); position: relative; white-space: nowrap; transition: color 0.2s;}
@@ -93,6 +93,38 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .right-btns{display:flex;gap:10px;pointer-events:auto}
 .dark-pill{background:rgba(255,255,255,0.95);color:#101114;border:none;padding:12px 18px;border-radius:25px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);backdrop-filter:blur(10px);cursor:pointer}
 
+/* ★ ЖАҢА: ЗУМ БАТЫРМАЛАРЫ (Оң жақ төменде, Компастың үстінде) ★ */
+.custom-zoom-controls {
+    position: absolute;
+    right: 15px;
+    bottom: 320px; /* Компастан жоғары тұруы үшін */
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.zoom-btn {
+    background: white;
+    color: #3b82f6;
+    border: none;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    font-size: 24px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    cursor: pointer;
+    transition: transform 0.2s, background 0.2s;
+}
+.zoom-btn:active {
+    transform: scale(0.9);
+    background: #f0f0f0;
+}
+
+/* GPS/Компас батырмасы */
 .gps-floating-btn {position: absolute; right: 15px; bottom: 250px; z-index: 150; background: white; color: #3b82f6; border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.2s, background 0.2s;}
 .gps-floating-btn:active { transform: scale(0.9); background: #f0f0f0; }
 .gps-floating-btn.loading { animation: spin 1s linear infinite; pointer-events: none; }
@@ -237,6 +269,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
     <div class="service-tab" onclick="switchService('intercity')" id="tabIntercity">🛣 Қалааралық</div>
   </div>
 
+  <!-- ★ ПИН (Адам белгісі) - Дәл ортада ★ -->
   <div id="centerPin" class="center-pin show" onclick="confirmCenterPoint()">
     <div class="center-pin-label" id="centerPinLabel" data-i18n="pin_pickup">Мінетін жер</div>
     <div class="center-pin-icon-wrapper">
@@ -254,6 +287,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
     </div>
   </div>
 
+  <!-- ★ ЖАҢА ОРНЫ: Зум батырмалары компастың үстінде ★ -->
   <div class="custom-zoom-controls">
     <button class="zoom-btn" onclick="zoomMap(1)">+</button>
     <button class="zoom-btn" onclick="zoomMap(-1)">−</button>
@@ -291,7 +325,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   </div>
 </section>
 
-<!-- ★★★ ҚАЛААРАЛЫҚ БЕТІ (Жаңартылған) ★★★ -->
+<!-- ★★★ ҚАЛААРАЛЫҚ БЕТІ ★★★ -->
 <section id="page-intercity" class="page" style="background: #ffffff;">
   <div class="intercity-wrapper">
     <div class="ic-header">
@@ -315,7 +349,6 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
         <div class="ic-input-value placeholder" id="icToDisplay">Баратын жерді таңдаңыз</div>
       </div>
       
-      <!-- ★ ЖАҢА: Күні және Уақыты бөлек ★ -->
       <div class="ic-input-row">
         <div class="ic-input-box" onclick="openIcDateModal()">
           <div class="ic-input-label">Күні</div>
@@ -346,7 +379,6 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
     </div>
   </div>
 
-  <!-- Батырма жаңа орнында -->
   <button class="ic-bottom-btn" onclick="orderIntercity()">Тапсырыс беру</button>
 </section>
 
@@ -360,7 +392,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   </div>
 </section>
 
-<!-- ★★★ ТӨМЕНГІ НАВИГАЦИЯ (Тек қалааралық бетте) ★★★ -->
+<!-- ★ ТӨМЕНГІ НАВИГАЦИЯ (Тек қалааралық бетте) ★ -->
 <nav class="bottom-nav" id="intercityBottomNav">
     <div class="nav-item" id="navOrder" onclick="switchBottomTab('order')">
         <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
@@ -386,7 +418,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   </div>
 </div>
 
-<!-- ★ ЖАҢА: Тек КҮН таңдау модальді терезесі ★ -->
+<!-- КҮН таңдау модальді терезесі -->
 <div class="ic-modal-overlay" id="icDateModal">
   <div class="ic-modal" style="max-height: 85vh; display: flex; flex-direction: column;">
     <div class="ic-modal-title">Күнді таңдаңыз</div>
@@ -406,7 +438,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   </div>
 </div>
 
-<!-- ★ ЖАҢА: Тек УАҚЫТ таңдау модальді терезесі ★ -->
+<!-- УАҚЫТ таңдау модальді терезесі -->
 <div class="ic-modal-overlay" id="icTimeModal">
   <div class="ic-modal">
     <div class="ic-modal-title">Уақытты таңдаңыз</div>
@@ -600,13 +632,11 @@ function menuGoProfile() { closeMenu(); setTimeout(() => { window.location.href 
 function goToDriver(){closeMenu();window.location.href='driver-login.html'}
 function goToAdmin(){closeMenu();window.location.href='admin.html'}
 
-// ★ Беттерді ауыстыру ★
 function showPage(id){ 
     document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); 
     const target = document.getElementById(id); 
     if (target) target.classList.add('active'); 
     
-    // Карта тек басты бетте көрінеді
     if(id==='page1'&&map){ 
         setTimeout(()=>{ if(map) map.setZoom(map.getZoom()); }, 100); 
         document.getElementById('map').style.display = 'block'; 
@@ -614,7 +644,6 @@ function showPage(id){
         if(id !== 'page1') document.getElementById('map').style.display = 'none'; 
     } 
 
-    // Төменгі навигация тек қалааралық немесе тарих беттерінде көрінеді
     const bottomNav = document.getElementById('intercityBottomNav');
     if (id === 'page-intercity' || id === 'page-history') {
         bottomNav.classList.add('active');
@@ -623,14 +652,12 @@ function showPage(id){
     }
 }
 
-// ★ ЖАҢА: Төменгі навигация логикасы ★
 function switchBottomTab(tab) {
     document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
     
     if (tab === 'order') {
         document.getElementById('navOrder').classList.add('active');
         showPage('page1');
-        // Қалалық бетке өткенде үстіңгі табтарды көрсету
         document.getElementById('cityServiceTabs').style.display = 'flex';
     } else if (tab === 'intercity') {
         document.getElementById('navIntercity').classList.add('active');
@@ -644,7 +671,6 @@ function switchBottomTab(tab) {
     }
 }
 
-// ★ ЖАҢА: Тапсырыс тарихын жүктеу (Жергілікті жадтан) ★
 function loadOrderHistory() {
     const historyList = document.getElementById('historyList');
     const history = JSON.parse(localStorage.getItem('tulpar_order_history') || '[]');
@@ -1055,10 +1081,12 @@ function switchService(type) {
     }
 }
 
+// ★★★ ПИНДІ БАСҚАНДАҒЫ ЛОГИКА (ДӘЛ ОРТАДАҒЫ КООРДИНАТАНЫ АЛАДЫ) ★★★
 async function confirmCenterPoint() {
     if (!map) return;
     if (mapMode !== 'pickup' && mapMode !== 'destination') return;
 
+    // Картаның дәл ортасындағы координаталарды аламыз
     const center = map.getCenter();
     const lat = center[1];
     const lon = center[0];
@@ -1069,6 +1097,7 @@ async function confirmCenterPoint() {
     label.style.color = "#666";
 
     try {
+        // Осы дәл координата бойынша мекенжайды сұраймыз
         const addr = await reverseAddress({ lat, lon });
         showConfirmAddressSheet(addr, lat, lon);
     } catch (e) {
