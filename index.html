@@ -17,7 +17,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 
 [class*="mapgl-zoom"], [class*="mapgl-control"], .mapgl-s-g-controls, .mapgl-custom-controls, .mapgl-floor-control, div[class*="controls"] { display: none !important; }
 
-/* ★ ЖАҢА: СКРИНШОТТАҒЫДАЙ ҚАЛААРАЛЫҚ СТИЛЬДЕРІ ★ */
+/* ★ ҚАЛААРАЛЫҚ СТИЛЬДЕРІ ★ */
 .intercity-wrapper { background: #ffffff; min-height: 100vh; padding-bottom: 80px; }
 .ic-header { padding: 20px; display: flex; align-items: center; justify-content: space-between; }
 .ic-header h2 { font-size: 24px; font-weight: 900; margin: 0; color: #111; }
@@ -48,14 +48,13 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .ic-modal-option { padding: 15px; background: #f2f3f5; border-radius: 12px; text-align: center; font-weight: 700; font-size: 16px; cursor: pointer; }
 .ic-modal-option.active { background: #b6e84c; color: #111; }
 
-/* ★ ЖАҢА: Мекенжайды растау терезесі (Bottom Sheet) ★ */
+/* Мекенжайды растау терезесі */
 #confirmAddressSheet {
     position: fixed; bottom: -100%; left: 0; width: 100%; z-index: 999;
     background: white; border-radius: 24px 24px 0 0; padding: 20px;
     box-shadow: 0 -5px 25px rgba(0,0,0,0.2); transition: bottom 0.3s ease;
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
 }
-/* ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ */
 
 .top-brand {position: absolute; top: 15px; left: 50%; transform: translateX(-50%); background: var(--yellow); color: #101114; padding: 8px 16px; border-radius: 25px; display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.2); backdrop-filter: blur(10px); pointer-events: none; letter-spacing: 0.5px;}
 .top-brand img { width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));}
