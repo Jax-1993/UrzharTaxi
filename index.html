@@ -93,11 +93,11 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .right-btns{display:flex;gap:10px;pointer-events:auto}
 .dark-pill{background:rgba(255,255,255,0.95);color:#101114;border:none;padding:12px 18px;border-radius:25px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);backdrop-filter:blur(10px);cursor:pointer}
 
-/* ★ ЖАҢА: ЗУМ БАТЫРМАЛАРЫ (Оң жақ жоғарыда) ★ */
+/* ★ ЖАҢА: ЗУМ БАТЫРМАЛАРЫ (Төменде, Компастың үстінде) ★ */
 .custom-zoom-controls {
     position: absolute;
     right: 15px;
-    top: 120px; /* Жоғарыда тұруы үшін */
+    bottom: 320px; /* Компастан жоғары тұруы үшін */
     z-index: 150;
     display: flex;
     flex-direction: column;
@@ -290,7 +290,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
     </div>
   </div>
 
-  <!-- ★ ЖАҢА ОРНЫ: Зум батырмалары жоғары оң жақта ★ -->
+  <!-- ★ ЖАҢА ОРНЫ: Зум батырмалары төменде, Компастың үстінде ★ -->
   <div class="custom-zoom-controls">
     <button class="zoom-btn" onclick="zoomMap(1)">+</button>
     <button class="zoom-btn" onclick="zoomMap(-1)">−</button>
