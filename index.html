@@ -93,11 +93,11 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .right-btns{display:flex;gap:10px;pointer-events:auto}
 .dark-pill{background:rgba(255,255,255,0.95);color:#101114;border:none;padding:12px 18px;border-radius:25px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);backdrop-filter:blur(10px);cursor:pointer}
 
-/* ★ ЖАҢА: ЗУМ БАТЫРМАЛАРЫ (Төменде, Компастың үстінде) ★ */
+/* ★ ЗУМ БАТЫРМАЛАРЫ (Төменде, Компастың үстінде) ★ */
 .custom-zoom-controls {
     position: absolute;
     right: 15px;
-    bottom: 320px; /* Компастан жоғары тұруы үшін */
+    bottom: 320px;
     z-index: 150;
     display: flex;
     flex-direction: column;
@@ -157,18 +157,76 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .panel{background:white;padding:20px;border-radius:24px 24px 0 0;min-height:100%; padding-bottom:100px;}
 .title{font-size:22px;font-weight:800;margin-bottom:15px}
 .route-summary{background:linear-gradient(135deg,#fff6ce 0%,#fff9e0 100%);border:1px solid #f0d875;padding:15px;border-radius:16px;font-size:14px;line-height:1.8;margin-bottom:20px}
-.car{display:flex;gap:12px;background:white;padding:12px;border:2px solid #e8ebef;border-radius:18px;margin:12px 0;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.06);transition:all 0.2s}
-.car.selected{border:3px solid var(--yellow);background:#fffbed;transform:scale(1.01)}
-.car img{width:115px;height:88px;object-fit:cover;border-radius:12px}
-.car-info{flex:1}
-.car-info h3{margin:0 0 4px;font-size:17px;font-weight:800}
-.car-info p{font-size:12px;color:#6b7280;margin:2px 0}
-.price{font-size:20px;font-weight:900;color:#181818;margin-top:6px}
-.summary{background:linear-gradient(135deg,#fff6ce 0%,#fff9e0 100%);padding:15px;border-radius:16px;margin:12px 0;line-height:1.9;border:1px solid #f0d875}
-.status{text-align:center;padding:40px 15px}
-.status h2{color:#169e68;font-size:24px;font-weight:900;margin-bottom:10px}
+
+/* ★ ЖАҢА: КӨЛІК ТҮРЛЕРІНІҢ ДИЗАЙНЫ (Индрайвер стилінде) ★ */
+.car-card {
+    background: white;
+    border-radius: 20px;
+    margin-bottom: 15px;
+    border: 2px solid #f2f3f5;
+    overflow: hidden;
+    transition: 0.2s;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+}
+.car-card.selected {
+    border-color: #b6e84c;
+    background: #fbfff3;
+    box-shadow: 0 4px 20px rgba(182, 232, 76, 0.2);
+}
+.car-info-top {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    gap: 15px;
+    cursor: pointer;
+}
+.car-info-top img {
+    width: 70px;
+    height: 50px;
+    object-fit: contain;
+}
+.car-info-text { flex: 1; }
+.car-info-text h3 { margin: 0 0 4px; font-size: 16px; font-weight: 800; color: #111; }
+.car-info-text p { margin: 0; font-size: 13px; color: #666; font-weight: 600; }
+.car-info-text .desc { font-size: 11px; color: #999; margin-top: 2px;}
+
+.price-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8f9fa;
+    padding: 10px 15px;
+    border-top: 1px solid #eee;
+}
+.price-btn {
+    width: 45px; height: 45px;
+    border-radius: 50%;
+    background: white;
+    border: 1px solid #e5e7eb;
+    font-size: 20px;
+    font-weight: bold;
+    color: #333;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+.price-btn:active { background: #eee; }
+.current-price {
+    font-size: 22px;
+    font-weight: 900;
+    color: #111;
+    text-align: center;
+}
+.min-price-hint {
+    font-size: 11px;
+    color: #ef4444;
+    font-weight: 700;
+    text-align: center;
+    margin-top: 2px;
+}
+
 .bottom-action{position:fixed;bottom:0;left:0;width:100%;background:white;padding:15px 15px calc(15px + env(safe-area-inset-bottom));z-index:300;border-top:1px solid #eee}
-.main-btn{width:100%;background:linear-gradient(135deg,#ffcc00 0%,#ffdb4d 100%);color:#151515;font-weight:800;padding:17px;border-radius:16px;font-size:16px;box-shadow:0 4px 16px rgba(255,204,0,0.35);border:0;cursor:pointer}
+.main-btn{width:100%;background:var(--indriver-green);color:#151515;font-weight:800;padding:17px;border-radius:16px;font-size:16px;box-shadow:0 4px 16px rgba(182, 232, 76, 0.35);border:0;cursor:pointer}
 .back-btn{background:#25272d;color:white;width:100%;padding:14px;border-radius:13px;margin-top:10px;font-weight:600;font-size:14px;border:0;cursor:pointer}
 
 #driverRegister .panel {border-radius: 0;}
@@ -290,7 +348,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
     </div>
   </div>
 
-  <!-- ★ ЖАҢА ОРНЫ: Зум батырмалары төменде, Компастың үстінде ★ -->
+  <!-- Зум батырмалары төменде, Компастың үстінде -->
   <div class="custom-zoom-controls">
     <button class="zoom-btn" onclick="zoomMap(1)">+</button>
     <button class="zoom-btn" onclick="zoomMap(-1)">−</button>
@@ -462,22 +520,69 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   </div>
 </div>
 
+<!-- ★★★ ЖАҢА: КӨЛІК ТАҢДАУ ЖӘНЕ БАҒА БЕТІ (page2) ★★★ -->
 <section id="page2" class="page">
-  <div class="panel">
+  <div class="panel" style="padding-bottom: 120px;">
     <div class="title" data-i18n="car_select_title">🚘 Көлігіңізді таңдаңыз</div>
-    <div class="route-summary" id="routeSummary"></div>
-    <div class="car selected" id="economy" onclick="selectCar('economy')">
-        <img src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=600&auto=format&fit=crop">
-        <div class="car-info"><h3 data-i18n="car_eco">Эконом</h3><p data-i18n="car_eco_sub">Күнделікті сапарға</p><div class="price" id="priceEconomy">— ₸</div></div>
+    
+    <!-- Бағаны есептеу карточкасы -->
+    <div class="car-card selected" id="card-economy" onclick="selectCar('economy')">
+      <div class="car-info-top">
+        <img src="https://cdn-icons-png.flaticon.com/512/3202/3202926.png" alt="Economy">
+        <div class="car-info-text">
+          <h3>Эконом <span style="font-weight:normal; font-size:12px; color:#888;">ⓘ</span></h3>
+          <p>👤 4 • ⏱ 4 мин</p>
+          <div class="desc">Қолжетімді бағалар</div>
+        </div>
+      </div>
+      <div class="price-controls" onclick="event.stopPropagation()">
+        <button class="price-btn" onclick="adjustPrice('economy', -50)">−</button>
+        <div>
+          <div class="current-price" id="price-display-economy">0 ₸</div>
+          <div class="min-price-hint" id="min-hint-economy">Мин. баға: 0 ₸</div>
+        </div>
+        <button class="price-btn" onclick="adjustPrice('economy', 50)">+</button>
+      </div>
     </div>
-    <div class="car" id="comfort" onclick="selectCar('comfort')">
-        <img src="https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=600&auto=format&fit=crop">
-        <div class="car-info"><h3 data-i18n="car_bus">Бизнес</h3><p data-i18n="car_bus_sub">Кең әрі жайлы көлік</p><div class="price" id="priceComfort">— ₸</div></div>
+
+    <div class="car-card" id="card-comfort" onclick="selectCar('comfort')">
+      <div class="car-info-top">
+        <img src="https://cdn-icons-png.flaticon.com/512/3202/3202926.png" alt="Comfort">
+        <div class="car-info-text">
+          <h3>Бизнес <span style="font-weight:normal; font-size:12px; color:#888;">ⓘ</span></h3>
+          <p>👤 4 • ⏱ 5 мин</p>
+          <div class="desc">Кең әрі жайлы көлік</div>
+        </div>
+      </div>
+      <div class="price-controls" onclick="event.stopPropagation()">
+        <button class="price-btn" onclick="adjustPrice('comfort', -50)">−</button>
+        <div>
+          <div class="current-price" id="price-display-comfort">0 ₸</div>
+          <div class="min-price-hint" id="min-hint-comfort">Мин. баға: 0 ₸</div>
+        </div>
+        <button class="price-btn" onclick="adjustPrice('comfort', 50)">+</button>
+      </div>
     </div>
-    <div class="car" id="plus" onclick="selectCar('plus')">
-        <img src="https://images.unsplash.com/photo-1563720223185-11003d516935?w=600&auto=format&fit=crop">
-        <div class="car-info"><h3 data-i18n="car_bus_plus">Бизнес+</h3><p data-i18n="car_bus_plus_sub">Жоғары санатты көлік</p><div class="price" id="pricePlus">— ₸</div></div>
+
+    <div class="car-card" id="card-plus" onclick="selectCar('plus')">
+      <div class="car-info-top">
+        <img src="https://cdn-icons-png.flaticon.com/512/3202/3202926.png" alt="Business Plus">
+        <div class="car-info-text">
+          <h3>Бизнес+ <span style="font-weight:normal; font-size:12px; color:#888;">ⓘ</span></h3>
+          <p>👤 4 • ⏱ 6 мин</p>
+          <div class="desc">Жоғары санатты көлік</div>
+        </div>
+      </div>
+      <div class="price-controls" onclick="event.stopPropagation()">
+        <button class="price-btn" onclick="adjustPrice('plus', -50)">−</button>
+        <div>
+          <div class="current-price" id="price-display-plus">0 ₸</div>
+          <div class="min-price-hint" id="min-hint-plus">Мин. баға: 0 ₸</div>
+        </div>
+        <button class="price-btn" onclick="adjustPrice('plus', 50)">+</button>
+      </div>
     </div>
+
   </div>
   <div class="bottom-action">
     <button class="main-btn" onclick="continueToDetails()" data-i18n="btn_continue_main">ЖАЛҒАСТЫРУ →</button>
@@ -699,9 +804,14 @@ function loadOrderHistory() {
 function checkActiveOrder() { const activeOrderId = localStorage.getItem("urzhar_taxi_order_id"); const activeToken = localStorage.getItem("urzhar_taxi_tracking_token"); const banner = document.getElementById('activeOrderBanner'); const panel = document.getElementById('bottomPanel'); if (!banner || !panel) return; if (activeOrderId && activeToken) { banner.style.display = 'block'; panel.style.display = 'none'; } else { banner.style.display = 'none'; panel.style.display = 'block'; } }
 function goToTracking() { window.location.href = 'passenger-tracking.html'; }
 
+// ★ БАҒА ЕСЕПТЕУ ЖӘНЕ ӨЗГЕРТУ ЛОГИКАСЫ ★
 const prices = { economy: { base: 350, km: 60 }, comfort: { base: 450, km: 75 }, plus: { base: 700, km: 95 } };
 const INTERCITY_THRESHOLD_KM = 15; const INTERCITY_MULTIPLIER = 1.4;
-let currentPrices = {}; let selectedCar = 'economy';
+
+// Бұл объектіге әр көліктің қазіргі және минималды бағасын сақтаймыз
+let currentPrices = { economy: 0, comfort: 0, plus: 0 }; 
+let minPrices = { economy: 0, comfort: 0, plus: 0 };
+let selectedCar = 'economy';
 
 let map, startPoint=null, endPoint=null, startMarker=null, endMarker=null, routeLine=null, userGpsMarker=null;
 let distanceKm=0, durationMin=0, routeReady=false, mapMode='pickup', moveDebounceTimer;
@@ -1213,8 +1323,8 @@ async function getRoute() {
     }
 }
 
+// ★★★ БАҒАНЫ ЕСЕПТЕУ ЖӘНЕ КАРТОЧКАЛАРДЫ ЖАҢАРТУ ★★★
 function calculatePrices() {
-    currentPrices = {};
     for (const carType in prices) {
         const p = prices[carType];
         let total = p.base + (distanceKm * p.km);
@@ -1223,12 +1333,39 @@ function calculatePrices() {
             total = total * INTERCITY_MULTIPLIER;
         }
         
-        currentPrices[carType] = Math.round(total / 50) * 50;
-    }
+        // Минималды бағаны анықтаймыз (мысалы, негізгі бағаның 80%-ы)
+        minPrices[carType] = Math.round((p.base * 0.8) / 50) * 50; 
+        
+        // Бастапқы бағаны есептеп, дөңгелектейміз
+        let calculatedPrice = Math.round(total / 50) * 50;
+        if (calculatedPrice < minPrices[carType]) calculatedPrice = minPrices[carType];
 
-    document.getElementById('priceEconomy').textContent = currentPrices.economy.toLocaleString('kk-KZ') + ' ₸';
-    document.getElementById('priceComfort').textContent = currentPrices.comfort.toLocaleString('kk-KZ') + ' ₸';
-    document.getElementById('pricePlus').textContent = currentPrices.plus.toLocaleString('kk-KZ') + ' ₸';
+        currentPrices[carType] = calculatedPrice;
+        
+        // Экранға шығарамыз
+        document.getElementById(`price-display-${carType}`).textContent = currentPrices[carType].toLocaleString('kk-KZ') + ' ₸';
+        document.getElementById(`min-hint-${carType}`).textContent = `Мин. баға: ${minPrices[carType].toLocaleString('kk-KZ')} ₸`;
+    }
+}
+
+function selectCar(type) {
+    selectedCar = type;
+    document.querySelectorAll('.car-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById(`card-${type}`).classList.add('selected');
+}
+
+// ★★★ БАҒАНЫ ҚОЛМЕН ӨЗГЕРТУ (+/-) ★★★
+function adjustPrice(carType, amount) {
+    let newPrice = currentPrices[carType] + amount;
+    
+    // Егер минималды бағадан төмен түссе, рұқсат бермейміз
+    if (newPrice < minPrices[carType]) {
+        newPrice = minPrices[carType];
+        showToast('Минималды бағадан төмен түсіруге болмайды!', 'error');
+    }
+    
+    currentPrices[carType] = newPrice;
+    document.getElementById(`price-display-${carType}`).textContent = newPrice.toLocaleString('kk-KZ') + ' ₸';
 }
 
 function updateButtonState() {
@@ -1254,12 +1391,6 @@ function continueToCars() {
         </div>
     `;
     showPage('page2');
-}
-
-function selectCar(type) {
-    selectedCar = type;
-    document.querySelectorAll('.car').forEach(c => c.classList.remove('selected'));
-    document.getElementById(type).classList.add('selected');
 }
 
 function continueToDetails() {
