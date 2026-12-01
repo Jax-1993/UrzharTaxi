@@ -70,7 +70,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .service-tab { flex: 1; text-align: center; padding: 12px 10px; font-weight: 800; font-size: 14px; border-radius: 26px; cursor: pointer; transition: all 0.3s ease; color: #666; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .service-tab.active { background: var(--blue); color: white; box-shadow: 0 2px 8px rgba(59,130,246,0.4); }
 
-/* ★ ПИН (Адам белгісі) - Дәл ортаға қағылған ★ */
+/* ★ ПИН (Орталық маркер) ★ */
 .center-pin {position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%); z-index: 50; pointer-events: auto; cursor: pointer; display: none; flex-direction: column; align-items: center; transition: transform 0.1s;}
 .center-pin:active {transform: translate(-50%, -100%) scale(0.9);}
 .center-pin.show {display: flex;}
@@ -93,11 +93,11 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .right-btns{display:flex;gap:10px;pointer-events:auto}
 .dark-pill{background:rgba(255,255,255,0.95);color:#101114;border:none;padding:12px 18px;border-radius:25px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);backdrop-filter:blur(10px);cursor:pointer}
 
-/* ★ ЖАҢА: ЗУМ БАТЫРМАЛАРЫ (Оң жақ төменде, Компастың үстінде) ★ */
+/* ★ ЖАҢА: ЗУМ БАТЫРМАЛАРЫ (Оң жақ жоғарыда) ★ */
 .custom-zoom-controls {
     position: absolute;
     right: 15px;
-    bottom: 320px; /* Компастан жоғары тұруы үшін */
+    top: 120px; /* Жоғарыда тұруы үшін */
     z-index: 150;
     display: flex;
     flex-direction: column;
@@ -269,8 +269,11 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
     <div class="service-tab" onclick="switchService('intercity')" id="tabIntercity">🛣 Қалааралық</div>
   </div>
 
-  <!-- ★ ПИН (Адам белгісі) - Дәл ортада ★ -->
+  <!-- ★ ПИН (Орталық маркер) - Х батырмасымен ★ -->
   <div id="centerPin" class="center-pin show" onclick="confirmCenterPoint()">
+    <!-- Х батырмасы (өшіру үшін) -->
+    <button onclick="event.stopPropagation(); clearPoint('A');" style="position: absolute; top: -10px; right: -10px; background: #ef4444; color: white; border: 2px solid white; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: bold; cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.3);">✕</button>
+    
     <div class="center-pin-label" id="centerPinLabel" data-i18n="pin_pickup">Мінетін жер</div>
     <div class="center-pin-icon-wrapper">
         <div class="center-pin-icon" id="centerPinIcon">🚶‍♂️</div>
@@ -287,7 +290,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
     </div>
   </div>
 
-  <!-- ★ ЖАҢА ОРНЫ: Зум батырмалары компастың үстінде ★ -->
+  <!-- ★ ЖАҢА ОРНЫ: Зум батырмалары жоғары оң жақта ★ -->
   <div class="custom-zoom-controls">
     <button class="zoom-btn" onclick="zoomMap(1)">+</button>
     <button class="zoom-btn" onclick="zoomMap(-1)">−</button>
@@ -836,7 +839,7 @@ async function fetchIcSuggestions(query) {
     } catch (e) { box.innerHTML = '<div style="text-align:center; padding:10px;">Қате шықты</div>'; }
 }
 
-// ★★★ ЖАҢА: ТЕК КҮН ТАҢДАУ ЛОГИКАСЫ ★★★
+// ★★★ ТЕК КҮН ТАҢДАУ ЛОГИКАСЫ ★★★
 let selectedDate = new Date(); 
 let currentCalendarDate = new Date(); 
 
@@ -923,7 +926,7 @@ function confirmDate() {
     closeIcDateModal();
 }
 
-// ★★★ ЖАҢА: ТЕК УАҚЫТ ТАҢДАУ ЛОГИКАСЫ ★★★
+// ★★★ ТЕК УАҚЫТ ТАҢДАУ ЛОГИКАСЫ ★★★
 function openIcTimeModal() {
     document.getElementById('icTimeModal').classList.add('show');
     populateTimeSelects();
@@ -1081,12 +1084,11 @@ function switchService(type) {
     }
 }
 
-// ★★★ ПИНДІ БАСҚАНДАҒЫ ЛОГИКА (ДӘЛ ОРТАДАҒЫ КООРДИНАТАНЫ АЛАДЫ) ★★★
+// ★★★ ПИНДІ БАСҚАНДАҒЫ ЛОГИКА (Х батырмасы қосылған) ★★★
 async function confirmCenterPoint() {
     if (!map) return;
     if (mapMode !== 'pickup' && mapMode !== 'destination') return;
 
-    // Картаның дәл ортасындағы координаталарды аламыз
     const center = map.getCenter();
     const lat = center[1];
     const lon = center[0];
@@ -1097,7 +1099,6 @@ async function confirmCenterPoint() {
     label.style.color = "#666";
 
     try {
-        // Осы дәл координата бойынша мекенжайды сұраймыз
         const addr = await reverseAddress({ lat, lon });
         showConfirmAddressSheet(addr, lat, lon);
     } catch (e) {
