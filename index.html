@@ -839,8 +839,20 @@ function applyConfirmedAddress(lat, lon, address) {
     // Егер бұл функция шақырылса, мекенжай табылды деген сөз
     if (mapMode === 'pickup') {
         setPointFromSearch('from', lat, lon, address);
+        // Егер 'to' таңдалған болса, маршрутты саламыз
+        if (endPoint) { getRoute(); } 
+        else { 
+            // 'to' таңдалмаған болса, пинді қайтадан шығарамыз
+            mapMode = 'destination';
+            document.getElementById('centerPin').classList.add('show');
+            document.getElementById('centerPinLabel').innerText = translations[currentLang].pin_dest;
+            document.getElementById('centerPinIcon').textContent = '🏁';
+            setPinColor('#101114');
+        }
     } else if (mapMode === 'destination') {
         setPointFromSearch('to', lat, lon, address);
+        // Егер 'from' таңдалған болса, маршрутты саламыз
+        if (startPoint) { getRoute(); }
     }
     closeConfirmAddressSheet();
 }
