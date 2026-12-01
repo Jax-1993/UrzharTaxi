@@ -10,24 +10,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--yellow:#ffcc00;--black:#101114;--green:#16bd79;--light-panel:#ffffff;--light-input:#f2f3f5;--blue:#3b82f6;--red:#ef4444}
+:root{--yellow:#ffcc00;--black:#101114;--green:#16bd79;--light-panel:#ffffff;--light-input:#f2f3f5;--blue:#3b82f6;--red:#ef4444;--indriver-bg:#1c1c1e;--indriver-green:#b6e84c}
 
 html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background: var(--black); color: #171717; -webkit-font-smoothing: antialiased; overflow: hidden; height: 100dvh; width: 100vw; position: fixed; top: 0; left: 0; overscroll-behavior: none;}
 #map{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;background:#dce9e9}
 
 [class*="mapgl-zoom"], [class*="mapgl-control"], .mapgl-s-g-controls, .mapgl-custom-controls, .mapgl-floor-control, div[class*="controls"] { display: none !important; }
 
-/* ★ ҚАЛААРАЛЫҚ СТИЛЬДЕРІ ★ */
-.intercity-wrapper { background: #ffffff; min-height: 100vh; padding-bottom: 80px; }
+/* ★ ЖАҢА ҚАЛААРАЛЫҚ СТИЛЬДЕР (Индрайвер стилінде) ★ */
+.intercity-wrapper { background: #ffffff; min-height: 100vh; padding-bottom: 120px; }
 .ic-header { padding: 20px; display: flex; align-items: center; justify-content: space-between; }
 .ic-header h2 { font-size: 24px; font-weight: 900; margin: 0; color: #111; }
 .ic-trip-types { display: flex; gap: 10px; padding: 0 20px 20px 20px; overflow-x: auto; scrollbar-width: none; }
-.ic-trip-type { flex-shrink: 0; padding: 10px 18px; border-radius: 20px; background: #f2f3f5; color: #333; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s; border: 2px solid transparent; }
+.ic-trip-type { flex-shrink: 0; padding: 12px 20px; border-radius: 25px; background: #f2f3f5; color: #333; font-weight: 700; font-size: 15px; cursor: pointer; transition: 0.2s; border: 2px solid transparent; }
 .ic-trip-type.active { background: #101114; color: white; border-color: #101114; }
 .ic-inputs { padding: 0 20px; display: flex; flex-direction: column; gap: 10px; }
-.ic-input-box { background: #f2f3f5; border-radius: 16px; padding: 12px 16px; position: relative; cursor: pointer; transition: 0.2s; }
+.ic-input-box { background: #f2f3f5; border-radius: 16px; padding: 15px 16px; position: relative; cursor: pointer; transition: 0.2s; }
 .ic-input-box:active { background: #e5e7eb; }
-.ic-input-label { font-size: 12px; color: #888; margin-bottom: 4px; font-weight: 600; }
+.ic-input-label { font-size: 12px; color: #888; margin-bottom: 6px; font-weight: 600; }
 .ic-input-value { font-size: 16px; font-weight: 800; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ic-input-value.placeholder { color: #999; font-weight: 500; }
 
@@ -36,7 +36,13 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .ic-price-btn:active { background: #f0f0f0; }
 .ic-price-value { font-size: 32px; font-weight: 900; color: #111; min-width: 120px; text-align: center; }
 
-.ic-bottom-btn { position: fixed; bottom: 20px; left: 20px; right: 20px; z-index: 100; background: #b6e84c; color: #111; font-weight: 800; font-size: 18px; padding: 18px; border-radius: 20px; border: none; cursor: pointer; box-shadow: 0 4px 15px rgba(182, 232, 76, 0.4); text-align: center; }
+.ic-bottom-btn { position: fixed; bottom: 80px; left: 20px; right: 20px; z-index: 100; background: var(--indriver-green); color: #111; font-weight: 800; font-size: 18px; padding: 18px; border-radius: 20px; border: none; cursor: pointer; box-shadow: 0 4px 15px rgba(182, 232, 76, 0.4); text-align: center; }
+
+/* ★ ТӨМЕНГІ НАВИГАЦИЯ (Bottom Nav) ★ */
+.bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: #ffffff; display: flex; justify-content: space-around; align-items: center; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); z-index: 5000; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); border-top: 1px solid #eee; }
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #888; font-size: 11px; font-weight: 600; cursor: pointer; transition: 0.2s; width: 33%; }
+.nav-item.active { color: #111; }
+.nav-item svg { width: 24px; height: 24px; fill: currentColor; }
 
 /* Модальді терезелер */
 .ic-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: flex-end; justify-content: center; opacity: 0; transition: opacity 0.3s; }
@@ -78,19 +84,19 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .address-info p{margin:0;font-size:12px;font-weight:700;color:#4b5563; text-shadow: 0 1px 3px rgba(255,255,255,1);}
 .address-info h2{margin:2px 0 0;font-size:18px;font-weight:800;line-height:1.2;max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; text-shadow: 0 1px 3px rgba(255,255,255,1);}
 
-.floating-actions{position:absolute;bottom:180px;left:15px;right:15px;z-index:100;display:flex;justify-content:flex-end;align-items:flex-end;pointer-events:none}
+.floating-actions{position:absolute;bottom:240px;left:15px;right:15px;z-index:100;display:flex;justify-content:flex-end;align-items:flex-end;pointer-events:none}
 .right-btns{display:flex;gap:10px;pointer-events:auto}
 .dark-pill{background:rgba(255,255,255,0.95);color:#101114;border:none;padding:12px 18px;border-radius:25px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);backdrop-filter:blur(10px);cursor:pointer}
 
-.gps-floating-btn {position: absolute; right: 15px; bottom: 250px; z-index: 150; background: white; color: #3b82f6; border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.2s, background 0.2s;}
+.gps-floating-btn {position: absolute; right: 15px; bottom: 300px; z-index: 150; background: white; color: #3b82f6; border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.2s, background 0.2s;}
 .gps-floating-btn:active { transform: scale(0.9); background: #f0f0f0; }
 .gps-floating-btn.loading { animation: spin 1s linear infinite; pointer-events: none; }
 @keyframes spin { 100% { transform: rotate(360deg); } }
 
-#activeOrderBanner {display: none; position: absolute; bottom: 220px; left: 15px; right: 15px; z-index: 200; background: linear-gradient(135deg, #16bd79 0%, #0f9f63 100%); color: white; padding: 18px 16px; border-radius: 16px; text-align: center; font-weight: 800; font-size: 16px; box-shadow: 0 6px 20px rgba(22, 189, 121, 0.4); cursor: pointer; animation: pulseBanner 2s infinite; border: 2px solid #1edb8b;}
+#activeOrderBanner {display: none; position: absolute; bottom: 270px; left: 15px; right: 15px; z-index: 200; background: linear-gradient(135deg, #16bd79 0%, #0f9f63 100%); color: white; padding: 18px 16px; border-radius: 16px; text-align: center; font-weight: 800; font-size: 16px; box-shadow: 0 6px 20px rgba(22, 189, 121, 0.4); cursor: pointer; animation: pulseBanner 2s infinite; border: 2px solid #1edb8b;}
 @keyframes pulseBanner { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
 
-.bottom-panel{position:absolute;bottom:0;left:0;width:100%;background:var(--light-panel);border-radius:24px 24px 0 0;padding:20px 15px calc(20px + env(safe-area-inset-bottom));z-index:100;box-shadow:0 -5px 20px rgba(0,0,0,0.1);pointer-events:auto}
+.bottom-panel{position:absolute;bottom:65px;left:0;width:100%;background:var(--light-panel);border-radius:24px 24px 0 0;padding:20px 15px calc(20px + env(safe-area-inset-bottom));z-index:100;box-shadow:0 -5px 20px rgba(0,0,0,0.1);pointer-events:auto}
 .input-wrapper{position:relative;margin-bottom:12px}
 .input-wrapper input{width:100%;padding:16px 45px 16px 16px;border:none;border-radius:16px;background:var(--light-input);color:#101114;font-size:15px;font-family:inherit;outline:none;transition:background 0.2s;cursor:text;}
 .input-wrapper input::placeholder{color:#6b7280}
@@ -111,7 +117,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .page{display:none; position:absolute; top:0; left:0; width:100%; height:100dvh; background:#f2f3f5; z-index:200; overflow-y:auto; -webkit-overflow-scrolling: touch;}
 .page.active{display:block; animation:slideIn 0.3s ease}
 @keyframes slideIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-.panel{background:white;padding:20px;border-radius:24px 24px 0 0;min-height:100%; padding-bottom:100px;}
+.panel{background:white;padding:20px;border-radius:24px 24px 0 0;min-height:100%; padding-bottom:120px;}
 .title{font-size:22px;font-weight:800;margin-bottom:15px}
 .route-summary{background:linear-gradient(135deg,#fff6ce 0%,#fff9e0 100%);border:1px solid #f0d875;padding:15px;border-radius:16px;font-size:14px;line-height:1.8;margin-bottom:20px}
 .car{display:flex;gap:12px;background:white;padding:12px;border:2px solid #e8ebef;border-radius:18px;margin:12px 0;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.06);transition:all 0.2s}
@@ -124,7 +130,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .summary{background:linear-gradient(135deg,#fff6ce 0%,#fff9e0 100%);padding:15px;border-radius:16px;margin:12px 0;line-height:1.9;border:1px solid #f0d875}
 .status{text-align:center;padding:40px 15px}
 .status h2{color:#169e68;font-size:24px;font-weight:900;margin-bottom:10px}
-.bottom-action{position:fixed;bottom:0;left:0;width:100%;background:white;padding:15px 15px calc(15px + env(safe-area-inset-bottom));z-index:300;border-top:1px solid #eee}
+.bottom-action{position:fixed;bottom:65px;left:0;width:100%;background:white;padding:15px 15px calc(15px + env(safe-area-inset-bottom));z-index:300;border-top:1px solid #eee}
 .main-btn{width:100%;background:linear-gradient(135deg,#ffcc00 0%,#ffdb4d 100%);color:#151515;font-weight:800;padding:17px;border-radius:16px;font-size:16px;box-shadow:0 4px 16px rgba(255,204,0,0.35);border:0;cursor:pointer}
 .back-btn{background:#25272d;color:white;width:100%;padding:14px;border-radius:13px;margin-top:10px;font-weight:600;font-size:14px;border:0;cursor:pointer}
 
@@ -190,6 +196,22 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 <audio id="alertSound" src="taxi-alert.mp3" preload="auto"></audio>
 <div id="toastContainer"></div>
 
+<!-- ★ ТӨМЕНГІ НАВИГАЦИЯ ★ -->
+<nav class="bottom-nav" id="mainBottomNav">
+    <div class="nav-item active" id="navOrder" onclick="switchBottomTab('order')">
+        <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        <span>Заказ</span>
+    </div>
+    <div class="nav-item" id="navIntercity" onclick="switchBottomTab('intercity')">
+        <svg viewBox="0 0 24 24"><path d="M21 11.5v-1c0-2.48-2.02-4.5-4.5-4.5h-9C5.02 6 3 8.02 3 10.5v1c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h1v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h1c1.1 0 2-.9 2-2v-4c0-1.1-.9-2-2-2zm-16 5c-.83 0-1.5-.67-1.5-1.5S4.17 13.5 5 13.5s1.5.67 1.5 1.5S5.83 16.5 5 16.5zm14 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-5H5v-1c0-1.38 1.12-2.5 2.5-2.5h9c1.38 0 2.5 1.12 2.5 2.5v1z"/></svg>
+        <span>Попутки</span>
+    </div>
+    <div class="nav-item" id="navHistory" onclick="switchBottomTab('history')">
+        <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+        <span>Мои заказы</span>
+    </div>
+</nav>
+
 <div class="geo-modal-overlay" id="geoModal">
   <div class="geo-modal">
     <h3 data-i18n="geo_title">Тұлпар таксиді пайдалану үшін орналасқан жеріңізді қосыңыз</h3>
@@ -220,7 +242,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
     <span>Tulpar Taxi</span>
   </div>
 
-  <div class="service-tabs-container">
+  <div class="service-tabs-container" id="cityServiceTabs">
     <div class="service-tab active" onclick="switchService('city')" id="tabCity">🏙 Қалалық</div>
     <div class="service-tab" onclick="switchService('intercity')" id="tabIntercity">🛣 Қалааралық</div>
   </div>
@@ -279,16 +301,17 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   </div>
 </section>
 
-<!-- ★★★ ҚАЛААРАЛЫҚ БЕТІ ★★★ -->
+<!-- ★★★ ҚАЛААРАЛЫҚ БЕТІ (Жаңартылған) ★★★ -->
 <section id="page-intercity" class="page" style="background: #ffffff;">
   <div class="intercity-wrapper">
     <div class="ic-header">
       <h2>🛣 Қалааралық</h2>
-      <button onclick="switchService('city')" style="background:none; border:none; font-size:24px; cursor:pointer; color:#666;">✕</button>
+      <button onclick="switchBottomTab('order')" style="background:none; border:none; font-size:24px; cursor:pointer; color:#666;">✕</button>
     </div>
 
     <div class="ic-trip-types">
-      <div class="ic-trip-type active" onclick="selectIcTripType(this, 'passenger')">Жолаушы</div>
+      <!-- Өзгертілген табтар -->
+      <div class="ic-trip-type active" onclick="selectIcTripType(this, 'passenger')">Жолаушылармен бірге</div>
       <div class="ic-trip-type" onclick="selectIcTripType(this, 'package')">Посылка</div>
       <div class="ic-trip-type" onclick="selectIcTripType(this, 'whole_car')">Толық салон</div>
     </div>
@@ -330,6 +353,16 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   <button class="ic-bottom-btn" onclick="orderIntercity()">Тапсырыс беру</button>
 </section>
 
+<!-- ★★★ ТАПСЫРЫС ТАРИХЫ БЕТІ ★★★ -->
+<section id="page-history" class="page" style="background: #f8f9fa;">
+  <div style="padding: 20px; padding-bottom: 100px;">
+    <h2 style="font-size: 24px; font-weight: 900; margin-bottom: 20px; color: #111;">Менің тапсырыстарым</h2>
+    <div id="historyList" style="display: flex; flex-direction: column; gap: 15px;">
+        <div style="text-align: center; color: #888; margin-top: 50px;">Тапсырыстар тарихы әзірге бос...</div>
+    </div>
+  </div>
+</section>
+
 <!-- Іздеу модальді терезесі -->
 <div class="ic-modal-overlay" id="icSearchModal">
   <div class="ic-modal">
@@ -340,7 +373,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   </div>
 </div>
 
-<!-- Күн мен уақыт таңдау модальді терезесі (Жаңартылған) -->
+<!-- Күн мен уақыт таңдау модальді терезесі -->
 <div class="ic-modal-overlay" id="icDateModal">
   <div class="ic-modal" style="max-height: 85vh; display: flex; flex-direction: column;">
     <div class="ic-modal-title">Күн мен уақытты таңдаңыз</div>
@@ -350,7 +383,6 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
       <button id="tabTime" onclick="switchDateTimeTab('time')" style="flex:1; padding:10px; border-radius:10px; border:none; font-weight:bold; background:#f2f3f5; color:#333;">Уақыты</button>
     </div>
 
-    <!-- Күнтізбе бөлімі -->
     <div id="datePickerSection" style="flex: 1; overflow-y: auto;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <button onclick="changeMonth(-1)" style="background:none; border:none; font-size:20px; cursor:pointer;">❮</button>
@@ -363,7 +395,6 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
       <div id="calendarGrid" style="display:grid; grid-template-columns: repeat(7, 1fr); gap:5px; text-align:center;"></div>
     </div>
 
-    <!-- Уақыт таңдау бөлімі -->
     <div id="timePickerSection" style="display: none; flex: 1; overflow-y: auto;">
       <div style="display:flex; gap:10px; justify-content:center; margin-bottom: 20px;">
         <div style="text-align:center;">
@@ -556,7 +587,64 @@ function menuGo(id){closeMenu();showPage(id)}
 function menuGoProfile() { closeMenu(); setTimeout(() => { window.location.href = 'profile.html'; }, 300); }
 function goToDriver(){closeMenu();window.location.href='driver-login.html'}
 function goToAdmin(){closeMenu();window.location.href='admin.html'}
-function showPage(id){ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); const target = document.getElementById(id); if (target) target.classList.add('active'); if(id==='page1'&&map){ setTimeout(()=>{ if(map) map.setZoom(map.getZoom()); }, 100); document.getElementById('map').style.display = 'block'; } else { if(id !== 'page1') document.getElementById('map').style.display = 'none'; } }
+
+function showPage(id){ 
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); 
+    const target = document.getElementById(id); 
+    if (target) target.classList.add('active'); 
+    if(id==='page1'&&map){ 
+        setTimeout(()=>{ if(map) map.setZoom(map.getZoom()); }, 100); 
+        document.getElementById('map').style.display = 'block'; 
+    } else { 
+        if(id !== 'page1') document.getElementById('map').style.display = 'none'; 
+    } 
+}
+
+// ★ ЖАҢА: Төменгі навигация логикасы ★
+function switchBottomTab(tab) {
+    // Белсенділікті өзгерту
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    
+    if (tab === 'order') {
+        document.getElementById('navOrder').classList.add('active');
+        showPage('page1');
+        document.getElementById('cityServiceTabs').style.display = 'flex'; // Қалалық табтарды көрсету
+        if (map) map.setCenter([66.9237, 48.0196]); // Мысалы, Уржар координатасы
+    } else if (tab === 'intercity') {
+        document.getElementById('navIntercity').classList.add('active');
+        showPage('page-intercity');
+        document.getElementById('cityServiceTabs').style.display = 'none'; // Қалааралық бетте жасыру
+    } else if (tab === 'history') {
+        document.getElementById('navHistory').classList.add('active');
+        showPage('page-history');
+        document.getElementById('cityServiceTabs').style.display = 'none';
+        loadOrderHistory();
+    }
+}
+
+// ★ ЖАҢА: Тапсырыс тарихын жүктеу (Жергілікті жадтан) ★
+function loadOrderHistory() {
+    const historyList = document.getElementById('historyList');
+    const history = JSON.parse(localStorage.getItem('tulpar_order_history') || '[]');
+    
+    if (history.length === 0) {
+        historyList.innerHTML = '<div style="text-align: center; color: #888; margin-top: 50px;">Тапсырыстар тарихы әзірге бос...</div>';
+        return;
+    }
+    
+    historyList.innerHTML = history.map(order => `
+        <div style="background: white; border-radius: 16px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                <span style="font-weight: 800; font-size: 16px;">${order.car}</span>
+                <span style="font-weight: 900; color: #16bd79;">${order.price} ₸</span>
+            </div>
+            <div style="font-size: 13px; color: #555; margin-bottom: 5px;">📍 <b>Қайдан:</b> ${order.from}</div>
+            <div style="font-size: 13px; color: #555; margin-bottom: 5px;">🏁 <b>Қайда:</b> ${order.to}</div>
+            <div style="font-size: 11px; color: #999; margin-top: 10px; text-align: right;">${order.date}</div>
+        </div>
+    `).join('');
+}
+
 function checkActiveOrder() { const activeOrderId = localStorage.getItem("urzhar_taxi_order_id"); const activeToken = localStorage.getItem("urzhar_taxi_tracking_token"); const banner = document.getElementById('activeOrderBanner'); const panel = document.getElementById('bottomPanel'); if (!banner || !panel) return; if (activeOrderId && activeToken) { banner.style.display = 'block'; panel.style.display = 'none'; } else { banner.style.display = 'none'; panel.style.display = 'block'; } }
 function goToTracking() { window.location.href = 'passenger-tracking.html'; }
 
@@ -568,7 +656,6 @@ let map, startPoint=null, endPoint=null, startMarker=null, endMarker=null, route
 let distanceKm=0, durationMin=0, routeReady=false, mapMode='pickup', moveDebounceTimer;
 let savedName = localStorage.getItem('tulpar_passenger_name'); let savedPhone = localStorage.getItem('tulpar_passenger_phone');
 
-// ★ ҚАЛААРАЛЫҚ АЙНЫМАЛЫЛАР ★
 let icFromPoint = null, icToPoint = null, icDistanceKm = 0, icBasePrice = 0, icCurrentPrice = 0;
 let icTripType = 'passenger';
 let icSearchTarget = null;
@@ -646,19 +733,11 @@ async function fetchSuggestions(query, type) {
     } catch (e) { box.innerHTML = '<div class="suggestion-item">Қате шықты</div>'; }
 }
 
-// ★★★ ҚАЛААРАЛЫҚ ІЗДЕУ ЛОГИКАСЫ ★★★
 function openIcSearch(target) {
     icSearchTarget = target;
     document.getElementById('icSearchModal').classList.add('show');
     document.getElementById('icSearchInput').value = '';
     document.getElementById('icSearchResults').innerHTML = '';
-    
-    if (target === 'icTo' && icFromPoint) {
-        document.getElementById('icSearchInput').placeholder = document.getElementById('icFromDisplay').textContent + ' қаласынан іздеу...';
-    } else {
-        document.getElementById('icSearchInput').placeholder = 'Қала немесе көше атауы...';
-    }
-    
     document.getElementById('icSearchInput').focus();
 }
 function closeIcSearch() {
@@ -709,7 +788,7 @@ async function fetchIcSuggestions(query) {
     } catch (e) { box.innerHTML = '<div style="text-align:center; padding:10px;">Қате шықты</div>'; }
 }
 
-// ★★★ ЖАҢА: КҮН МЕН УАҚЫТТЫ ТАҢДАУ ЛОГИКАСЫ ★★★
+// КҮН МЕН УАҚЫТТЫ ТАҢДАУ ЛОГИКАСЫ
 let selectedDate = new Date(); 
 let currentCalendarDate = new Date(); 
 let selectedTimeStr = "Қазір"; 
@@ -930,6 +1009,16 @@ async function orderIntercity() {
         if (result.orderId && result.trackingToken) {
             localStorage.setItem("urzhar_taxi_order_id", result.orderId);
             localStorage.setItem("urzhar_taxi_tracking_token", result.trackingToken);
+            
+            // Тарихқа сақтау
+            saveOrderToHistory({
+                car: icTripType === 'passenger' ? 'Жолаушылармен бірге' : (icTripType === 'package' ? 'Посылка' : 'Толық салон'),
+                price: icCurrentPrice,
+                from: document.getElementById('icFromDisplay').textContent,
+                to: document.getElementById('icToDisplay').textContent,
+                date: new Date().toLocaleString('kk-KZ')
+            });
+
             checkActiveOrder();
             window.location.href = 'passenger-tracking.html';
         }
@@ -937,6 +1026,14 @@ async function orderIntercity() {
         showToast(e.message || 'Қате шықты', 'error');
         btn.disabled = false; btn.textContent = 'Тапсырыс беру';
     }
+}
+
+// ★ ЖАҢА: Тапсырысты тарихқа сақтау функциясы ★
+function saveOrderToHistory(orderData) {
+    let history = JSON.parse(localStorage.getItem('tulpar_order_history') || '[]');
+    history.unshift(orderData); // Ең соңғысын басына қосамыз
+    if (history.length > 20) history.pop(); // Тек соңғы 20-сын сақтаймыз
+    localStorage.setItem('tulpar_order_history', JSON.stringify(history));
 }
 
 function switchService(type) {
@@ -947,7 +1044,7 @@ function switchService(type) {
         showPage('page1');
     } else {
         document.getElementById('tabIntercity').classList.add('active');
-        showPage('page-intercity');
+        switchBottomTab('intercity');
     }
 }
 
@@ -1022,10 +1119,6 @@ function applyConfirmedAddress(lat, lon, address) {
     }
     closeConfirmAddressSheet();
 }
-
-// ==========================================
-// ★ ЖЕТІСПЕЙТІН ФУНКЦИЯЛАРДЫ ТОЛЫҚТЫРУ ★
-// ==========================================
 
 function setPointFromSearch(type, lat, lon, address) {
     const point = { lat: lat, lon: lon, address: address };
@@ -1223,6 +1316,15 @@ async function makeOrder() {
             showPage('page4');
             playSound();
             
+            // Тарихқа сақтау
+            saveOrderToHistory({
+                car: orderData.car,
+                price: orderData.price,
+                from: orderData.from,
+                to: orderData.to,
+                date: new Date().toLocaleString('kk-KZ')
+            });
+
             setTimeout(() => {
                 window.location.href = 'passenger-tracking.html';
             }, 3000);
@@ -1363,6 +1465,9 @@ document.addEventListener('DOMContentLoaded', () => {
     setupPhotoPreview('idCardBack', 'idCardBackPreview');
     setupPhotoPreview('driverLicense', 'driverLicensePreview');
     setupPhotoPreview('selfiePhoto', 'selfiePreview');
+
+    // Бастапқыда қалааралық бет жабық болуы үшін
+    switchBottomTab('order');
 });
 </script>
 </body>
