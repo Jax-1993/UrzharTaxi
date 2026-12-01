@@ -44,9 +44,6 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .ic-modal { background: white; width: 100%; max-width: 500px; border-radius: 24px 24px 0 0; padding: 20px; transform: translateY(100%); transition: transform 0.3s; }
 .ic-modal-overlay.show .ic-modal { transform: translateY(0); }
 .ic-modal-title { font-size: 20px; font-weight: 800; text-align: center; margin-bottom: 20px; }
-.ic-modal-options { display: flex; flex-direction: column; gap: 10px; }
-.ic-modal-option { padding: 15px; background: #f2f3f5; border-radius: 12px; text-align: center; font-weight: 700; font-size: 16px; cursor: pointer; }
-.ic-modal-option.active { background: #b6e84c; color: #111; }
 
 /* Мекенжайды растау терезесі */
 #confirmAddressSheet {
@@ -179,6 +176,13 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .toast.error {background: rgba(239,68,68,0.95);}
 @keyframes toastIn {from{opacity:0; transform: translateY(-20px);} to{opacity:1; transform: translateY(0);}}
 @keyframes toastOut {to{opacity:0; transform: translateY(-20px);}}
+
+/* Күнтізбе стильдері */
+.calendar-day { padding: 10px 0; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.2s; background: #f8f9fa; }
+.calendar-day:hover { background: #e5e7eb; }
+.calendar-day.selected { background: #3b82f6; color: white; }
+.calendar-day.disabled { color: #ccc; background: transparent; pointer-events: none; }
+.calendar-day.empty { background: transparent; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -336,17 +340,47 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   </div>
 </div>
 
-<!-- Күн мен уақыт таңдау модальді терезесі -->
+<!-- Күн мен уақыт таңдау модальді терезесі (Жаңартылған) -->
 <div class="ic-modal-overlay" id="icDateModal">
-  <div class="ic-modal">
-    <div class="ic-modal-title">Қашан жүргіңіз келеді?</div>
-    <div class="ic-modal-options">
-      <div class="ic-modal-option active" onclick="selectIcDate(this, 'Бүгін, қазір')">Бүгін, қазір</div>
-      <div class="ic-modal-option" onclick="selectIcDate(this, 'Бүгін, +1 сағат')">Бүгін, +1 сағат</div>
-      <div class="ic-modal-option" onclick="selectIcDate(this, 'Ертең, таңғы 09:00')">Ертең, таңғы 09:00</div>
-      <div class="ic-modal-option" onclick="selectIcDate(this, 'Ертең, түскі 14:00')">Ертең, түскі 14:00</div>
+  <div class="ic-modal" style="max-height: 85vh; display: flex; flex-direction: column;">
+    <div class="ic-modal-title">Күн мен уақытты таңдаңыз</div>
+    
+    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+      <button id="tabDate" onclick="switchDateTimeTab('date')" style="flex:1; padding:10px; border-radius:10px; border:none; font-weight:bold; background:#3b82f6; color:white;">Күні</button>
+      <button id="tabTime" onclick="switchDateTimeTab('time')" style="flex:1; padding:10px; border-radius:10px; border:none; font-weight:bold; background:#f2f3f5; color:#333;">Уақыты</button>
     </div>
-    <button class="back-btn" style="background:#f2f3f5; color:#111; margin-top:15px;" onclick="closeIcDateModal()">Жабу</button>
+
+    <!-- Күнтізбе бөлімі -->
+    <div id="datePickerSection" style="flex: 1; overflow-y: auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <button onclick="changeMonth(-1)" style="background:none; border:none; font-size:20px; cursor:pointer;">❮</button>
+        <div id="currentMonthYear" style="font-weight:800; font-size:16px;"></div>
+        <button onclick="changeMonth(1)" style="background:none; border:none; font-size:20px; cursor:pointer;">❯</button>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(7, 1fr); text-align:center; font-size:12px; font-weight:700; color:#888; margin-bottom:5px;">
+        <div>Дс</div><div>Сс</div><div>Ср</div><div>Бс</div><div>Жм</div><div>Сн</div><div>Жс</div>
+      </div>
+      <div id="calendarGrid" style="display:grid; grid-template-columns: repeat(7, 1fr); gap:5px; text-align:center;"></div>
+    </div>
+
+    <!-- Уақыт таңдау бөлімі -->
+    <div id="timePickerSection" style="display: none; flex: 1; overflow-y: auto;">
+      <div style="display:flex; gap:10px; justify-content:center; margin-bottom: 20px;">
+        <div style="text-align:center;">
+            <div style="font-size:12px; color:#666; margin-bottom:5px;">Сағат</div>
+            <select id="hourSelect" style="padding:10px; border-radius:10px; border:1px solid #ddd; font-size:18px; font-weight:bold;"></select>
+        </div>
+        <div style="font-size:24px; font-weight:bold; padding-top:20px;">:</div>
+        <div style="text-align:center;">
+            <div style="font-size:12px; color:#666; margin-bottom:5px;">Минут</div>
+            <select id="minuteSelect" style="padding:10px; border-radius:10px; border:1px solid #ddd; font-size:18px; font-weight:bold;"></select>
+        </div>
+      </div>
+      <button onclick="selectNowTime()" style="width:100%; padding:12px; border-radius:12px; border:1px dashed #3b82f6; background:none; color:#3b82f6; font-weight:bold; cursor:pointer;">Бүгін, қазір (Ағымдағы уақыт)</button>
+    </div>
+
+    <button class="back-btn" style="background:#101114; color:white; margin-top:15px; border:none; padding:15px; border-radius:12px; font-weight:bold; font-size:16px;" onclick="confirmDateTime()">Растау</button>
+    <button class="back-btn" style="background:#f2f3f5; color:#111; margin-top:10px;" onclick="closeIcDateModal()">Жабу</button>
   </div>
 </div>
 
@@ -612,11 +646,19 @@ async function fetchSuggestions(query, type) {
     } catch (e) { box.innerHTML = '<div class="suggestion-item">Қате шықты</div>'; }
 }
 
+// ★★★ ҚАЛААРАЛЫҚ ІЗДЕУ ЛОГИКАСЫ ★★★
 function openIcSearch(target) {
     icSearchTarget = target;
     document.getElementById('icSearchModal').classList.add('show');
     document.getElementById('icSearchInput').value = '';
     document.getElementById('icSearchResults').innerHTML = '';
+    
+    if (target === 'icTo' && icFromPoint) {
+        document.getElementById('icSearchInput').placeholder = document.getElementById('icFromDisplay').textContent + ' қаласынан іздеу...';
+    } else {
+        document.getElementById('icSearchInput').placeholder = 'Қала немесе көше атауы...';
+    }
+    
     document.getElementById('icSearchInput').focus();
 }
 function closeIcSearch() {
@@ -633,7 +675,13 @@ async function fetchIcSuggestions(query) {
     const box = document.getElementById('icSearchResults');
     box.innerHTML = '<div style="text-align:center; padding:10px;">Ізделуде...</div>';
     try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=kz&limit=5&accept-language=kk`, { headers: { 'User-Agent': 'TulparTaxi/1.0' } });
+        let searchQuery = query;
+        if (icSearchTarget === 'icTo' && icFromPoint) {
+            const fromCity = document.getElementById('icFromDisplay').textContent;
+            searchQuery = query + ", " + fromCity; 
+        }
+
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&countrycodes=kz&limit=5&accept-language=kk`, { headers: { 'User-Agent': 'TulparTaxi/1.0' } });
         const data = await res.json();
         if (data && data.length > 0) {
             box.innerHTML = '';
@@ -649,7 +697,7 @@ async function fetchIcSuggestions(query) {
                         document.getElementById('icFromDisplay').classList.remove('placeholder');
                     } else {
                         icToPoint = {lat, lon};
-                        document.getElementById('icToDisplay').textContent = item.display_name.split(',')[0];
+                        document.getElementById('icToDisplay').textContent = item.display_name.split(',')[0]; 
                         document.getElementById('icToDisplay').classList.remove('placeholder');
                     }
                     closeIcSearch();
@@ -661,12 +709,152 @@ async function fetchIcSuggestions(query) {
     } catch (e) { box.innerHTML = '<div style="text-align:center; padding:10px;">Қате шықты</div>'; }
 }
 
-function openIcDateModal() { document.getElementById('icDateModal').classList.add('show'); }
-function closeIcDateModal() { document.getElementById('icDateModal').classList.remove('show'); }
-function selectIcDate(el, text) {
-    document.querySelectorAll('#icDateModal .ic-modal-option').forEach(o => o.classList.remove('active'));
-    el.classList.add('active');
-    document.getElementById('icDateDisplay').textContent = text;
+// ★★★ ЖАҢА: КҮН МЕН УАҚЫТТЫ ТАҢДАУ ЛОГИКАСЫ ★★★
+let selectedDate = new Date(); 
+let currentCalendarDate = new Date(); 
+let selectedTimeStr = "Қазір"; 
+let dateTimeTab = 'date';
+
+function openIcDateModal() { 
+    document.getElementById('icDateModal').classList.add('show'); 
+    renderCalendar();
+    populateTimeSelects();
+    switchDateTimeTab('date');
+}
+
+function closeIcDateModal() { 
+    document.getElementById('icDateModal').classList.remove('show'); 
+}
+
+function switchDateTimeTab(tab) {
+    dateTimeTab = tab;
+    const dateSec = document.getElementById('datePickerSection');
+    const timeSec = document.getElementById('timePickerSection');
+    const btnDate = document.getElementById('tabDate');
+    const btnTime = document.getElementById('tabTime');
+
+    if (tab === 'date') {
+        dateSec.style.display = 'block';
+        timeSec.style.display = 'none';
+        btnDate.style.background = '#3b82f6'; btnDate.style.color = 'white';
+        btnTime.style.background = '#f2f3f5'; btnTime.style.color = '#333';
+    } else {
+        dateSec.style.display = 'none';
+        timeSec.style.display = 'block';
+        btnDate.style.background = '#f2f3f5'; btnDate.style.color = '#333';
+        btnTime.style.background = '#3b82f6'; btnTime.style.color = 'white';
+    }
+}
+
+function renderCalendar() {
+    const grid = document.getElementById('calendarGrid');
+    const monthYearLabel = document.getElementById('currentMonthYear');
+    grid.innerHTML = '';
+    
+    const year = currentCalendarDate.getFullYear();
+    const month = currentCalendarDate.getMonth();
+    
+    const monthNames = ["Қаңтар", "Ақпан", "Наурыз", "Сәуір", "Мамыр", "Маусым", "Шілде", "Тамыз", "Қыркүйек", "Қазан", "Қараша", "Желтоқсан"];
+    monthYearLabel.textContent = `${monthNames[month]} ${year}`;
+
+    const firstDay = new Date(year, month, 1).getDay(); 
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    
+    let startDay = firstDay === 0 ? 6 : firstDay - 1;
+
+    for (let i = 0; i < startDay; i++) {
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'calendar-day empty';
+        grid.appendChild(emptyDiv);
+    }
+
+    const today = new Date();
+    today.setHours(0,0,0,0);
+
+    for (let d = 1; d <= daysInMonth; d++) {
+        const dayDiv = document.createElement('div');
+        dayDiv.className = 'calendar-day';
+        dayDiv.textContent = d;
+
+        const thisDate = new Date(year, month, d);
+        
+        if (thisDate < today) {
+            dayDiv.classList.add('disabled');
+        } else {
+            dayDiv.onclick = () => {
+                document.querySelectorAll('.calendar-day').forEach(el => el.classList.remove('selected'));
+                dayDiv.classList.add('selected');
+                selectedDate = thisDate;
+            };
+        }
+
+        if (thisDate.getTime() === today.getTime()) {
+            dayDiv.classList.add('selected');
+            selectedDate = thisDate;
+        }
+
+        grid.appendChild(dayDiv);
+    }
+}
+
+function changeMonth(dir) {
+    currentCalendarDate.setMonth(currentCalendarDate.getMonth() + dir);
+    renderCalendar();
+}
+
+function populateTimeSelects() {
+    const hourSelect = document.getElementById('hourSelect');
+    const minuteSelect = document.getElementById('minuteSelect');
+    
+    hourSelect.innerHTML = '';
+    minuteSelect.innerHTML = '';
+
+    for (let i = 0; i < 24; i++) {
+        let opt = document.createElement('option');
+        opt.value = i.toString().padStart(2, '0');
+        opt.textContent = i.toString().padStart(2, '0');
+        hourSelect.appendChild(opt);
+    }
+
+    for (let i = 0; i < 60; i += 5) { 
+        let opt = document.createElement('option');
+        opt.value = i.toString().padStart(2, '0');
+        opt.textContent = i.toString().padStart(2, '0');
+        minuteSelect.appendChild(opt);
+    }
+
+    const now = new Date();
+    hourSelect.value = now.getHours().toString().padStart(2, '0');
+    minuteSelect.value = (Math.ceil(now.getMinutes() / 5) * 5 % 60).toString().padStart(2, '0');
+}
+
+function selectNowTime() {
+    const now = new Date();
+    selectedDate = now;
+    selectedTimeStr = "Қазір";
+    document.getElementById('icDateDisplay').textContent = "Бүгін, қазір";
+    closeIcDateModal();
+}
+
+function confirmDateTime() {
+    const h = document.getElementById('hourSelect').value;
+    const m = document.getElementById('minuteSelect').value;
+    
+    const monthsShort = ["қаң", "ақп", "нау", "сәу", "мам", "мау", "шіл", "там", "қыр", "қаз", "қар", "жел"];
+    const d = selectedDate.getDate();
+    const mo = monthsShort[selectedDate.getMonth()];
+    
+    const today = new Date();
+    let dayText = `${d} ${mo}`;
+    
+    if (selectedDate.toDateString() === today.toDateString()) {
+        dayText = "Бүгін";
+    } else if (selectedDate.getTime() - today.getTime() < 86400000 * 2) {
+        dayText = "Ертең";
+    }
+    
+    selectedTimeStr = `${h}:${m}`;
+    document.getElementById('icDateDisplay').textContent = `${dayText}, ${h}:${m}`;
     closeIcDateModal();
 }
 
