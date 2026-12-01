@@ -5,15 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#ffcc00">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
 <title data-i18n="page_title">TULPAR TAXI</title>
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-/* ★ СТИЛЬДЕР ★ */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--yellow:#ffcc00;--black:#101114;--green:#16bd79;--light-panel:#ffffff;--light-input:#f2f3f5;--blue:#3b82f6}
 
-html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background: var(--black); color: #171717; -webkit-font-smoothing: antialiased; overflow: hidden; height: 100dvh; width: 100vw; position: fixed; top: 0; left: 0; overscroll-behavior: none;}
+html, body {
+    margin: 0; padding: 0; font-family: 'Inter', sans-serif; background: var(--black); color: #171717;
+    -webkit-font-smoothing: antialiased; overflow: hidden; height: 100dvh; width: 100vw;
+    position: fixed; top: 0; left: 0; overscroll-behavior: none;
+}
+
 #map{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;background:#dce9e9}
 
 [class*="mapgl-zoom"], [class*="mapgl-control"], .mapgl-s-g-controls, .mapgl-custom-controls, .mapgl-floor-control, div[class*="controls"] { display: none !important; }
@@ -22,14 +30,55 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .zoom-btn { width: 50px; height: 50px; background: white; color: #101114; border: none; border-radius: 50%; font-size: 24px; font-weight: bold; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.2s, background 0.2s;}
 .zoom-btn:active { transform: scale(0.9); background: #f0f0f0; }
 
-.top-brand {position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: var(--yellow); color: #101114; padding: 8px 16px; border-radius: 25px; display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.2); backdrop-filter: blur(10px); pointer-events: none; letter-spacing: 0.5px;}
+/* ★ ЖОҒАРҒЫ ЛОГОТИП (Tulpar Taxi) ★ */
+.top-brand {position: absolute; top: 15px; left: 50%; transform: translateX(-50%); background: var(--yellow); color: #101114; padding: 8px 16px; border-radius: 25px; display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.2); backdrop-filter: blur(10px); pointer-events: none; letter-spacing: 0.5px;}
 .top-brand img { width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));}
 
-.center-pin {position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%); z-index: 50; pointer-events: auto; cursor: pointer; display: none; flex-direction: column; align-items: center; transition: transform 0.1s;}
+/* ★★★ ЖАҢА: ҚАЛАЛЫҚ / ҚАЛААРАЛЫҚ ТАБТАРЫ (Скриншоттағыдай) ★★★ */
+.service-tabs-container {
+    position: absolute;
+    top: 65px; /* Логотиптің астында */
+    left: 15px;
+    right: 15px;
+    z-index: 100;
+    display: flex;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 30px; /* Толық дөңгелек */
+    padding: 4px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    backdrop-filter: blur(10px);
+}
+
+.service-tab {
+    flex: 1;
+    text-align: center;
+    padding: 12px 10px;
+    font-weight: 800;
+    font-size: 14px;
+    border-radius: 26px; /* Ішкі дөңгелек */
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.service-tab.active {
+    background: var(--blue);
+    color: white;
+    box-shadow: 0 2px 8px rgba(59,130,246,0.4);
+}
+/* ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ */
+
+/* ★ Орналасуын реттеу: Пин мен мекенжайды төмен түсіреміз ★ */
+.center-pin {position: absolute; top: 55%; left: 50%; transform: translate(-50%, -100%); z-index: 50; pointer-events: auto; cursor: pointer; display: none; flex-direction: column; align-items: center; transition: transform 0.1s;}
 .center-pin:active {transform: translate(-50%, -100%) scale(0.9);}
 .center-pin.show {display: flex;}
 .center-pin-label {background: white; padding: 8px 14px; border-radius: 12px; font-weight: 800; font-size: 14px; color: black; margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); position: relative; white-space: nowrap;}
 .center-pin-label::after {content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); border-width: 6px 6px 0; border-style: solid; border-color: white transparent transparent transparent;}
+
 .center-pin-icon-wrapper {position: relative; display: flex; flex-direction: column; align-items: center;}
 .center-pin-icon {width: 46px; height: 46px; background: var(--blue); border: 3px solid white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); transition: background 0.3s; z-index: 2;}
 .center-pin-stick {width: 4px; height: 35px; background: var(--blue); margin-top: -3px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); transition: background 0.3s;}
@@ -38,8 +87,10 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(59, 130, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); } }
 
 .top-overlay{position:absolute;top:0;left:0;width:100%;padding:20px 15px;z-index:100;display:flex;align-items:flex-start;gap:15px;pointer-events:none;background:transparent;}
-.menu-btn-floating{pointer-events:auto;background:var(--yellow);border:none;color:#101114;width:45px;height:45px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.15);backdrop-filter:blur(10px); font-weight:bold;}
-.address-info{pointer-events:auto;color:#101114;margin-top:45px;} 
+.menu-btn-floating{pointer-events:auto;background:var(--yellow);border:none;color:#101114;width:45px;height:45px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.15);backdrop-filter:blur(10px); font-weight:bold; margin-top: 5px;}
+
+/* ★ МЕКЕНЖАЙДЫ ТӨМЕНГІ ЖАҚҚА ШЫҒАРАМЫЗ ★ */
+.address-info{pointer-events:auto;color:#101114; margin-top: 125px; margin-left: 10px; } 
 .address-info p{margin:0;font-size:12px;font-weight:700;color:#4b5563; text-shadow: 0 1px 3px rgba(255,255,255,1);}
 .address-info h2{margin:2px 0 0;font-size:18px;font-weight:800;line-height:1.2;max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; text-shadow: 0 1px 3px rgba(255,255,255,1);}
 
@@ -142,10 +193,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 @keyframes toastIn {from{opacity:0; transform: translateY(-20px);} to{opacity:1; transform: translateY(0);}}
 @keyframes toastOut {to{opacity:0; transform: translateY(-20px);}}
 
-/* ★ ҚОСЫМША: Қалааралық үшін табтар мен баға реттегіш ★ */
-.top-tabs { position: absolute; top: 75px; left: 15px; right: 15px; z-index: 100; display: flex; background: rgba(255,255,255,0.95); border-radius: 16px; padding: 5px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); backdrop-filter: blur(10px); }
-.tab-btn { flex: 1; text-align: center; padding: 12px; font-weight: 800; font-size: 14px; border-radius: 12px; cursor: pointer; transition: 0.3s; color: #666; }
-.tab-btn.active { background: var(--blue); color: white; box-shadow: 0 2px 8px rgba(59,130,246,0.3); }
+/* ★ Қалааралық үшін баға реттегіш ★ */
 .price-adjuster { display: flex; align-items: center; justify-content: space-between; background: var(--light-input); border-radius: 16px; padding: 10px; margin-top: 15px; margin-bottom: 10px; }
 .price-btn { width: 45px; height: 45px; border-radius: 50%; background: white; border: 1px solid #ddd; font-size: 24px; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
 .price-display { font-size: 28px; font-weight: 900; color: #111; }
@@ -183,17 +231,17 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 <section id="page1" class="page active" style="background: transparent;">
   <div id="map"></div>
 
+  <!-- ★ ЛОГОТИП ★ -->
   <div class="top-brand">
     <img src="tulpar-taxi-icon-192-2.png" alt="Tulpar Taxi Car">
     <span>Tulpar Taxi</span>
   </div>
 
-  <!-- ★ ЖАҢА: Қалалық / Қалааралық табтары ★ -->
-  <div class="top-tabs" id="mainTabs">
-    <div class="tab-btn active" onclick="switchService('city')" id="tabCity">🏙 Қалалық</div>
-    <div class="tab-btn" onclick="switchService('intercity')" id="tabIntercity">🛣 Қалааралық</div>
+  <!-- ★ ЖАҢА: ТАБТАР (Скриншоттағыдай) ★ -->
+  <div class="service-tabs-container">
+    <div class="service-tab active" onclick="switchService('city')" id="tabCity">🏙 Қалалық</div>
+    <div class="service-tab" onclick="switchService('intercity')" id="tabIntercity">🛣 Қалааралық</div>
   </div>
-  <!-- ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ -->
 
   <div id="centerPin" class="center-pin show" onclick="confirmCenterPoint()">
     <div class="center-pin-label" id="centerPinLabel" data-i18n="pin_pickup">Мінетін жер</div>
@@ -249,7 +297,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   </div>
 </section>
 
-<!-- ★ ЖАҢА: Қалааралық беті ★ -->
+<!-- Қалааралық беті -->
 <section id="page-intercity" class="page intercity-page">
   <div class="panel" style="padding-top: 40px;">
     <div class="title">🛣 Қалааралық сапар</div>
@@ -267,7 +315,6 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
       📏 <span id="icDistance">0</span> км
     </div>
 
-    <!-- ★ БАҒА РЕТТЕГІШ ★ -->
     <div id="icPriceBlock" style="display: none;">
       <div style="text-align: center; font-size: 13px; color: #666; margin-bottom: 5px;">Сіздің бағаңызды ұсыныңыз</div>
       <div class="price-adjuster">
@@ -281,10 +328,9 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
     </div>
   </div>
   <div class="bottom-action">
-    <button class="back-btn" onclick="showPage('page1')" data-i18n="btn_back_map">← Картаға қайту</button>
+    <button class="back-btn" onclick="switchService('city')" data-i18n="btn_back_map">← Картаға қайту</button>
   </div>
 </section>
-<!-- ★★★★★★★★★★★★★★★★★★★★★★★★★ -->
 
 <section id="page2" class="page">
   <div class="panel">
@@ -394,8 +440,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 
 <script src="https://mapgl.2gis.com/api/js/v1"></script>
 <script>
-// ★ БАРЛЫҚ JS ЛОГИКАСЫ ★
-// ========== PWA SERVICE WORKER ==========
+// ★ JS ЛОГИКАСЫ ★
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         try { navigator.serviceWorker.register('service-worker.js').then(reg => console.log('SW registered:', reg.scope)).catch(err => console.log('SW registration failed:', err)); } catch(e) {}
@@ -427,7 +472,6 @@ async function requestWakeLock() {
 }
 document.addEventListener('visibilitychange', async () => { if (wakeLock !== null && document.visibilityState === 'visible') { await requestWakeLock(); } });
 
-// ========== TRANSLATIONS ==========
 const translations = {
     kk: { page_title: "TULPAR TAXI", drawer_profile: "Профиль", drawer_driver_reg: "Жүргізуші болып тіркелу", drawer_driver_cab: "Жүргізуші кабинеті", drawer_lang: "Тіл таңдау", drawer_admin: "Әкімшілік", menu_terms: "Пайдаланушы келісімі", menu_privacy: "Құпиялылық саясаты", pin_pickup: "Мінетін жер", pin_dest: "Баратын жер", map_address_label: "Картадағы мекенжай >", loading: "Анықталуда...", active_order_banner: "🚕 Белсенді тапсырысыңыз бар. Бақылауға өту →", btn_support: "Қолдау", btn_continue: "Жалғастыру", input_from: "📍 Қай жерден мінесіз?", input_to: "🏁 Қайда барасыз?", geo_title: "Тұлпар таксиді пайдалану үшін орналасқан жеріңізді қосыңыз", geo_loc_title: "Құрылғының орналасқан жері", geo_loc_sub: "Жақын жердегі көліктерді табу үшін", geo_acc_title: "Дәл геолокация", geo_acc_sub: "Мінетін жерді дәл анықтау үшін", btn_enable_gps: "Қосу", btn_manual: "Қолмен таңдау", car_select_title: "🚘 Көлігіңізді таңдаңыз", car_eco: "Эконом", car_eco_sub: "Күнделікті сапарға", car_bus: "Бизнес", car_bus_sub: "Кең әрі жайлы көлік", car_bus_plus: "Бизнес+", car_bus_plus_sub: "Жоғары санатты көлік", btn_continue_main: "ЖАЛҒАСТЫРУ →", btn_back_map: "← Картаға қайту", pass_title: "👤 Жолаушы туралы ақпарат", btn_edit: "Өзгерту", input_name: "Аты-жөніңіз", input_phone: "Телефон нөміріңіз", btn_order: "🚕 ТАПСЫРЫС БЕРУ", btn_back_car: "← Көлік таңдауға қайту", order_sent: "✅ Тапсырыс жіберілді!", order_wait: "Жүргізушінің тағайындалуы күтілуде...", order_redirect: "⏳ Бақылау бетіне өтуде...", reg_title: "🚘 Жүргізуші болып тіркелу", reg_warning: "Назар аударыңыз: Фотосуреттерді жүктеу міндетті емес!", input_name_req: "Аты-жөніңіз *", input_phone_req: "Телефон нөміріңіз *", reg_car_info: "🚗 Көлік туралы ақпарат", input_brand: "Көлік маркасы", input_model: "Көлік моделі", input_year: "Шыққан жылы", input_number: "Мемлекеттік нөмірі", reg_photo_car: "📸 Көліктің фотосы", reg_id_front: "🪪 Жеке куәлік (алдыңғы беті)", reg_id_back: "🪪 Жеке куәлік (артқы беті)", reg_license: "📄 Жүргізуші куәлігі", reg_selfie: "🤳 Өз суретіңіз (Селфи)", btn_send_req: "ӨТІНІМДІ ЖІБЕРУ", btn_home: "← Басты бет", sheet_lang_title: "Тілді таңдаңыз", passenger_default: "Жолаушы", terms_title: "Пайдаланушы келісімі", privacy_title: "Құпиялылық саясаты", gps_not_supported: "Браузеріңіз GPS-ті қолдамайды.", gps_error: "GPS рұқсаты берілмеді немесе қате шықты.", terms_text: `<p>Осы қосымшаны пайдалану арқылы сіз "Тұлпар Такси" қызметінің ережелерімен толық келісесіз.</p>`, privacy_text: `<p>Біз сіздің жеке деректеріңіздің қауіпсіздігіне үлкен мән береміз.</p>` },
     ru: { page_title: "TULPAR TAXI", drawer_profile: "Профиль", drawer_driver_reg: "Регистрация водителя", drawer_driver_cab: "Кабинет водителя", drawer_lang: "Выбрать язык", drawer_admin: "Админ-панель", menu_terms: "Пользовательское соглашение", menu_privacy: "Политика конфиденциальности", pin_pickup: "Место посадки", pin_dest: "Куда едем", map_address_label: "Адрес на карте >", loading: "Определение...", active_order_banner: "🚕 У вас есть активный заказ. Перейти к отслеживанию →", btn_support: "Поддержка", btn_continue: "Продолжить", input_from: "📍 Откуда поедете?", input_to: "🏁 Куда едем?", geo_title: "Включите геолокацию для использования Tulpar Taxi", geo_loc_title: "Местоположение устройства", geo_loc_sub: "Для поиска машин поблизости", geo_acc_title: "Точная геолокация", geo_acc_sub: "Для точного определения места посадки", btn_enable_gps: "Включить", btn_manual: "Выбрать вручную", car_select_title: "🚘 Выберите автомобиль", car_eco: "Эконом", car_eco_sub: "Для ежедневных поездок", car_bus: "Бизнес", car_bus_sub: "Просторный и комфортный", car_bus_plus: "Бизнес+", car_bus_plus_sub: "Авто высшего класса", btn_continue_main: "ПРОДОЛЖИТЬ →", btn_back_map: "← Вернуться к карте", pass_title: "👤 Информация о пассажире", btn_edit: "Изменить", input_name: "Ваше имя", input_phone: "Номер телефона", btn_order: "🚕 ЗАКАЗАТЬ", btn_back_car: "← Назад к выбору авто", order_sent: "✅ Заказ отправлен!", order_wait: "Ожидание назначения водителя...", order_redirect: "⏳ Переход на страницу отслеживания...", reg_title: "🚘 Регистрация водителя", reg_warning: "Внимание: Загрузка фото необязательна!", input_name_req: "Ваше имя *", input_phone_req: "Номер телефона *", reg_car_info: "🚗 Информация об авто", input_brand: "Марка авто", input_model: "Модель авто", input_year: "Год выпуска", input_number: "Гос. номер", reg_photo_car: "📸 Фото авто", reg_id_front: "🪪 Удостоверение (перед)", reg_id_back: "🪪 Удостоверение (зад)", reg_license: "📄 Водительские права", reg_selfie: "🤳 Ваше селфи", btn_send_req: "ОТПРАВИТЬ ЗАЯВКУ", btn_home: "← На главную", sheet_lang_title: "Выберите язык", passenger_default: "Пассажир", terms_title: "Пользовательское соглашение", privacy_title: "Политика конфиденциальности", gps_not_supported: "Ваш браузер не поддерживает GPS.", gps_error: "Доступ к GPS запрещен или произошла ошибка.", terms_text: `<p>Используя это приложение, вы полностью соглашаетесь с правилами сервиса "Tulpar Taxi".</p>`, privacy_text: `<p>Мы придаем большое значение безопасности ваших личных данных.</p>` },
@@ -448,7 +492,6 @@ function applyLanguage(lang) {
     }
     if(document.getElementById('langSheet') && document.getElementById('langSheet').classList.contains('active')) openLangSheet();
 }
-
 function openLangSheet() { document.getElementById('langSheetOverlay').classList.add('active'); document.getElementById('langSheet').classList.add('active'); const content = document.getElementById('langSheetContent'); content.innerHTML = `<div class="lang-sheet-item ${currentLang === 'kk' ? 'selected' : ''}" onclick="selectLang('kk')"><span>🇰🇿 Қазақша</span> <span class="lang-check-icon">✔</span></div><div class="lang-sheet-item ${currentLang === 'ru' ? 'selected' : ''}" onclick="selectLang('ru')"><span>🇷🇺 Орысша</span> <span class="lang-check-icon">✔</span></div><div class="lang-sheet-item ${currentLang === 'en' ? 'selected' : ''}" onclick="selectLang('en')"><span>🇬🇧 Ағылшынша</span> <span class="lang-check-icon">✔</span></div>`; }
 function closeLangSheet() { document.getElementById('langSheetOverlay').classList.remove('active'); document.getElementById('langSheet').classList.remove('active'); }
 function selectLang(lang) { applyLanguage(lang); closeLangSheet(); }
@@ -465,12 +508,10 @@ function showPage(id){ document.querySelectorAll('.page').forEach(p=>p.classList
 function checkActiveOrder() { const activeOrderId = localStorage.getItem("urzhar_taxi_order_id"); const activeToken = localStorage.getItem("urzhar_taxi_tracking_token"); const banner = document.getElementById('activeOrderBanner'); const panel = document.getElementById('bottomPanel'); if (!banner || !panel) return; if (activeOrderId && activeToken) { banner.style.display = 'block'; panel.style.display = 'none'; } else { banner.style.display = 'none'; panel.style.display = 'block'; } }
 function goToTracking() { window.location.href = 'passenger-tracking.html'; }
 
-// ★ БАҒА САЯСАТЫ ★
 const prices = { economy: { base: 350, km: 60 }, comfort: { base: 450, km: 75 }, plus: { base: 700, km: 95 } };
 const INTERCITY_THRESHOLD_KM = 15; const INTERCITY_MULTIPLIER = 1.4;
 let currentPrices = {}; let selectedCar = 'economy';
 
-// ★ ГЛОБАЛДЫҚ АЙНЫМАЛЫЛАР ★
 let map, startPoint=null, endPoint=null, startMarker=null, endMarker=null, routeLine=null, userGpsMarker=null;
 let distanceKm=0, durationMin=0, routeReady=false, mapMode='pickup', moveDebounceTimer;
 let savedName = localStorage.getItem('tulpar_passenger_name'); let savedPhone = localStorage.getItem('tulpar_passenger_phone');
@@ -527,7 +568,6 @@ function closeGeoModal() { const gm = document.getElementById('geoModal'); if (g
 
 async function reverseAddress(p){ try{ const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${p.lat}&lon=${p.lon}&zoom=18&accept-language=kk`, { headers: { 'User-Agent': 'TulparTaxi/1.0' } }); const d=await r.json(); return d.display_name||`${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`; }catch(e){ return `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`; } }
 
-// ★ ҚАЛАЛЫҚ ІЗДЕУ ★
 let searchTimeout;
 function debounceSearch(type) {
     clearTimeout(searchTimeout); const input = document.getElementById(type); if (!input) return;
@@ -552,7 +592,6 @@ async function fetchSuggestions(query, type) {
     } catch (e) { box.innerHTML = '<div class="suggestion-item">Қате шықты</div>'; }
 }
 
-// ★ ҚАЛААРАЛЫҚ ІЗДЕУ ★
 function debounceIcSearch(type) {
     clearTimeout(searchTimeout); const input = document.getElementById(type); if (!input) return;
     const query = input.value.trim(); const box = document.getElementById(type + '-suggestions');
@@ -576,7 +615,6 @@ async function fetchIcSuggestions(query, type) {
     } catch (e) { box.innerHTML = '<div class="suggestion-item">Қате шықты</div>'; }
 }
 
-// ★ ҚАЛААРАЛЫҚ МАРШРУТ ЕСЕПТЕУ ★
 async function calculateIcRoute() {
     if (!icFromPoint || !icToPoint) return;
     try {
@@ -587,7 +625,6 @@ async function calculateIcRoute() {
             document.getElementById('icDistance').textContent = icDistanceKm.toFixed(0);
             document.getElementById('icRouteInfo').style.display = 'block';
             
-            // Базалық бағаны есептеу: (350 + (км * 60)) * 1.4
             icBasePrice = Math.round((350 + (icDistanceKm * 60)) * 1.4);
             icCurrentPrice = icBasePrice;
             
@@ -598,10 +635,9 @@ async function calculateIcRoute() {
     } catch(e) { showToast('Маршрутты есептеу мүмкін болмады', 'error'); }
 }
 
-// ★ БАҒАНЫ РЕТТЕУ ★
 function adjustIcPrice(delta) {
     icCurrentPrice += delta;
-    const minPrice = Math.round(icBasePrice * 0.8); // Минимум -20% (жедел төмендетуге болмайды)
+    const minPrice = Math.round(icBasePrice * 0.8);
     if (icCurrentPrice < minPrice) { icCurrentPrice = minPrice; showToast('Минималды баға шегіне жеттіңіз', 'error'); }
     if (icCurrentPrice < 0) icCurrentPrice = 0;
     
@@ -616,7 +652,6 @@ function adjustIcPrice(delta) {
     }
 }
 
-// ★ ҚАЛААРАЛЫҚ ТАПСЫРЫС БЕРУ ★
 async function orderIntercity() {
     if (!icFromPoint || !icToPoint) { showToast('Мекенжайларды таңдаңыз', 'error'); return; }
     let name = savedName, phone = savedPhone;
@@ -654,7 +689,6 @@ async function orderIntercity() {
     }
 }
 
-// ★ ТАБТАРДЫ АУЫСТЫРУ ★
 function switchService(type) {
     document.getElementById('tabCity').classList.remove('active');
     document.getElementById('tabIntercity').classList.remove('active');
@@ -668,7 +702,6 @@ function switchService(type) {
 }
 
 // ... (Жалғасы: getRoute, calculatePrices, continueToCars, makeOrder және т.б. функциялар өзгеріссіз қалады) ...
-
 document.addEventListener('DOMContentLoaded',()=>{
     applyLanguage(currentLang);
     initMap(); 
