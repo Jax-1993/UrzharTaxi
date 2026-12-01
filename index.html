@@ -38,7 +38,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 
 .ic-bottom-btn { position: fixed; bottom: 20px; left: 20px; right: 20px; z-index: 100; background: #b6e84c; color: #111; font-weight: 800; font-size: 18px; padding: 18px; border-radius: 20px; border: none; cursor: pointer; box-shadow: 0 4px 15px rgba(182, 232, 76, 0.4); text-align: center; }
 
-/* Модальді терезелер (күн, уақыт таңдау үшін) */
+/* Модальді терезелер */
 .ic-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: flex-end; justify-content: center; opacity: 0; transition: opacity 0.3s; }
 .ic-modal-overlay.show { display: flex; opacity: 1; }
 .ic-modal { background: white; width: 100%; max-width: 500px; border-radius: 24px 24px 0 0; padding: 20px; transform: translateY(100%); transition: transform 0.3s; }
@@ -47,6 +47,14 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .ic-modal-options { display: flex; flex-direction: column; gap: 10px; }
 .ic-modal-option { padding: 15px; background: #f2f3f5; border-radius: 12px; text-align: center; font-weight: 700; font-size: 16px; cursor: pointer; }
 .ic-modal-option.active { background: #b6e84c; color: #111; }
+
+/* ★ ЖАҢА: Мекенжайды растау терезесі (Bottom Sheet) ★ */
+#confirmAddressSheet {
+    position: fixed; bottom: -100%; left: 0; width: 100%; z-index: 999;
+    background: white; border-radius: 24px 24px 0 0; padding: 20px;
+    box-shadow: 0 -5px 25px rgba(0,0,0,0.2); transition: bottom 0.3s ease;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
 /* ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ */
 
 .top-brand {position: absolute; top: 15px; left: 50%; transform: translateX(-50%); background: var(--yellow); color: #101114; padding: 8px 16px; border-radius: 25px; display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.2); backdrop-filter: blur(10px); pointer-events: none; letter-spacing: 0.5px;}
@@ -59,7 +67,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
 .center-pin {position: absolute; top: 55%; left: 50%; transform: translate(-50%, -100%); z-index: 50; pointer-events: auto; cursor: pointer; display: none; flex-direction: column; align-items: center; transition: transform 0.1s;}
 .center-pin:active {transform: translate(-50%, -100%) scale(0.9);}
 .center-pin.show {display: flex;}
-.center-pin-label {background: white; padding: 8px 14px; border-radius: 12px; font-weight: 800; font-size: 14px; color: black; margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); position: relative; white-space: nowrap;}
+.center-pin-label {background: white; padding: 8px 14px; border-radius: 12px; font-weight: 800; font-size: 14px; color: black; margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); position: relative; white-space: nowrap; transition: color 0.2s;}
 .center-pin-label::after {content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); border-width: 6px 6px 0; border-style: solid; border-color: white transparent transparent transparent;}
 .center-pin-icon-wrapper {position: relative; display: flex; flex-direction: column; align-items: center;}
 .center-pin-icon {width: 46px; height: 46px; background: var(--blue); border: 3px solid white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); transition: background 0.3s; z-index: 2;}
@@ -268,7 +276,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   </div>
 </section>
 
-<!-- ★★★ ЖАҢА: СКРИНШОТТАҒЫДАЙ ҚАЛААРАЛЫҚ БЕТІ ★★★ -->
+<!-- ★★★ ҚАЛААРАЛЫҚ БЕТІ ★★★ -->
 <section id="page-intercity" class="page" style="background: #ffffff;">
   <div class="intercity-wrapper">
     <div class="ic-header">
@@ -276,14 +284,12 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
       <button onclick="switchService('city')" style="background:none; border:none; font-size:24px; cursor:pointer; color:#666;">✕</button>
     </div>
 
-    <!-- Сапар түрін таңдау (С попутчиками, Посылка, Весь салон) -->
     <div class="ic-trip-types">
       <div class="ic-trip-type active" onclick="selectIcTripType(this, 'passenger')">Жолаушы</div>
       <div class="ic-trip-type" onclick="selectIcTripType(this, 'package')">Посылка</div>
       <div class="ic-trip-type" onclick="selectIcTripType(this, 'whole_car')">Толық салон</div>
     </div>
 
-    <!-- Қайдан / Қайда / Күні -->
     <div class="ic-inputs">
       <div class="ic-input-box" onclick="openIcSearch('icFrom')">
         <div class="ic-input-label">Қайдан</div>
@@ -299,7 +305,6 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
       </div>
     </div>
 
-    <!-- Бағаны реттеу -->
     <div id="icPriceBlock" style="display: none;">
       <div style="text-align: center; font-size: 14px; font-weight: 700; color: #333; margin-top: 20px;">Сіздің бағаңызды ұсыныңыз</div>
       <div class="ic-price-adjuster">
@@ -310,7 +315,6 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
       <div style="text-align: center; font-size: 12px; color: #888;" id="icPriceHint">Ұсынылған баға: 0 ₸</div>
     </div>
 
-    <!-- Комментарий -->
     <div class="ic-inputs" style="margin-top: 15px;">
        <div class="ic-input-box">
         <div class="ic-input-label">Қосымша түсініктеме</div>
@@ -328,9 +332,7 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
   <div class="ic-modal">
     <div class="ic-modal-title">Мекенжайды енгізіңіз</div>
     <input type="text" id="icSearchInput" placeholder="Іздеу..." style="width:100%; padding:15px; border-radius:12px; border:1px solid #ddd; font-size:16px; margin-bottom:15px; outline:none;" oninput="debounceIcSearch('icSearchInput')">
-    <div id="icSearchResults" style="max-height: 300px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">
-      <!-- Нәтижелер осында шығады -->
-    </div>
+    <div id="icSearchResults" style="max-height: 300px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;"></div>
     <button class="back-btn" style="background:#f2f3f5; color:#111; margin-top:15px;" onclick="closeIcSearch()">Жабу</button>
   </div>
 </div>
@@ -348,7 +350,6 @@ html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background
     <button class="back-btn" style="background:#f2f3f5; color:#111; margin-top:15px;" onclick="closeIcDateModal()">Жабу</button>
   </div>
 </div>
-<!-- ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ -->
 
 <section id="page2" class="page">
   <div class="panel">
@@ -612,7 +613,6 @@ async function fetchSuggestions(query, type) {
     } catch (e) { box.innerHTML = '<div class="suggestion-item">Қате шықты</div>'; }
 }
 
-// ★ ЖАҢА: Қалааралық іздеу логикасы (Модальді терезе арқылы) ★
 function openIcSearch(target) {
     icSearchTarget = target;
     document.getElementById('icSearchModal').classList.add('show');
@@ -662,7 +662,6 @@ async function fetchIcSuggestions(query) {
     } catch (e) { box.innerHTML = '<div style="text-align:center; padding:10px;">Қате шықты</div>'; }
 }
 
-// ★ ЖАҢА: Күн мен уақытты таңдау ★
 function openIcDateModal() { document.getElementById('icDateModal').classList.add('show'); }
 function closeIcDateModal() { document.getElementById('icDateModal').classList.remove('show'); }
 function selectIcDate(el, text) {
@@ -672,7 +671,6 @@ function selectIcDate(el, text) {
     closeIcDateModal();
 }
 
-// ★ ЖАҢА: Сапар түрін таңдау ★
 function selectIcTripType(el, type) {
     document.querySelectorAll('.ic-trip-type').forEach(o => o.classList.remove('active'));
     el.classList.add('active');
@@ -764,6 +762,84 @@ function switchService(type) {
         document.getElementById('tabIntercity').classList.add('active');
         showPage('page-intercity');
     }
+}
+
+// ★★★ ТҮЗЕТІЛГЕН: Пинді басқанда мекенжайды растау терезесі шығады ★★★
+async function confirmCenterPoint() {
+    if (!map) return;
+    
+    // 1. Пинді басуға рұқсат етілген кезде ғана істейміз
+    if (mapMode !== 'pickup' && mapMode !== 'destination') return;
+
+    const center = map.getCenter();
+    const lat = center[1];
+    const lon = center[0];
+
+    // Жүктелу үстінде екенін көрсетеміз
+    const label = document.getElementById('centerPinLabel');
+    const oldText = label.innerText;
+    label.innerText = "Анықталуда...";
+    label.style.color = "#666";
+
+    try {
+        const addr = await reverseAddress({ lat, lon });
+        
+        // Мекенжай табылған соң, терезе (Bottom Sheet) шығарамыз
+        showConfirmAddressSheet(addr, lat, lon);
+
+    } catch (e) {
+        showToast("Мекенжайды анықтау мүмкін болмады", "error");
+    } finally {
+        // Жазуды қалпына келтіреміз
+        label.innerText = mapMode === 'pickup' ? translations[currentLang].pin_pickup : translations[currentLang].pin_dest;
+        label.style.color = "#000";
+    }
+}
+
+// ★★★ ЖАҢА: Мекенжайды растау терезесін көрсету функциясы ★★★
+function showConfirmAddressSheet(address, lat, lon) {
+    // Бар болса, ескі терезені өшіреміз
+    let oldSheet = document.getElementById('confirmAddressSheet');
+    if (oldSheet) oldSheet.remove();
+
+    // Жаңа терезе жасаймыз
+    const sheet = document.createElement('div');
+    sheet.id = 'confirmAddressSheet';
+    
+    // Терезенің ішіндегі мазмұны
+    sheet.innerHTML = `
+        <div style="width: 40px; height: 5px; background: #ddd; border-radius: 10px; margin: 0 auto 15px auto;"></div>
+        <div style="font-size: 14px; color: #666; margin-bottom: 5px;">Таңдалған мекенжай:</div>
+        <div style="font-size: 18px; font-weight: 800; color: #111; line-height: 1.3; margin-bottom: 20px;">${address}</div>
+        <div style="display: flex; gap: 10px;">
+            <button onclick="closeConfirmAddressSheet()" style="flex: 1; padding: 15px; border-radius: 14px; background: #f2f3f5; border: none; font-weight: 700; font-size: 16px; color: #333; cursor: pointer;">Болдырмау</button>
+            <button onclick="applyConfirmedAddress(${lat}, ${lon}, '${address.replace(/'/g, "\\'")}')" style="flex: 1; padding: 15px; border-radius: 14px; background: #3b82f6; color: white; border: none; font-weight: 700; font-size: 16px; cursor: pointer;">Растау</button>
+        </div>
+    `;
+
+    document.body.appendChild(sheet);
+
+    // Анимациямен төменнен шығарамыз
+    setTimeout(() => { sheet.style.bottom = '0'; }, 10);
+}
+
+// ★★★ ЖАҢА: Терезені жабу ★★★
+function closeConfirmAddressSheet() {
+    const sheet = document.getElementById('confirmAddressSheet');
+    if (sheet) {
+        sheet.style.bottom = '-100%';
+        setTimeout(() => sheet.remove(), 300);
+    }
+}
+
+// ★★★ ЖАҢА: Расталған мекенжайды тағайындау ★★★
+function applyConfirmedAddress(lat, lon, address) {
+    if (mapMode === 'pickup') {
+        setPointFromSearch('from', lat, lon, address);
+    } else if (mapMode === 'destination') {
+        setPointFromSearch('to', lat, lon, address);
+    }
+    closeConfirmAddressSheet();
 }
 
 // ... (Жалғасы: getRoute, calculatePrices, continueToCars, makeOrder және т.б. функциялар өзгеріссіз қалады) ...
