@@ -2,7 +2,7 @@
 <html lang="kk">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>TULPAR TAXI — Жүргізуші болып тіркелу</title>
     <style>
         :root {
@@ -11,58 +11,77 @@
             --panel-bg: rgba(28, 37, 54, 0.95);
             --border: #2e3a52;
             --text-muted: #94a3b8;
+            --green: #16bd79;
         }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
             margin: 0; padding: 20px; background: var(--bg-dark); color: white;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            display: flex; flex-direction: column; align-items: center; min-height: 100vh; box-sizing: border-box;
+            display: flex; flex-direction: column; align-items: center; min-height: 100vh;
         }
         .container {
             width: 100%; max-width: 400px; background: var(--panel-bg);
             border: 1px solid var(--border); border-radius: 20px; padding: 24px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: fadeIn 0.4s ease;
         }
-        h2 { text-align: center; color: var(--yellow); margin-top: 0; margin-bottom: 20px; font-weight: 800; }
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #cbd5e1; }
-        .form-group input[type="text"], .form-group input[type="tel"] {
-            width: 100%; padding: 12px; background: rgba(255,255,255,0.05); 
-            border: 1px solid var(--border); border-radius: 10px; color: white;
-            font-size: 15px; box-sizing: border-box; outline: none; transition: border 0.3s;
-        }
-        .form-group input[type="text"]:focus, .form-group input[type="tel"]:focus { border-color: var(--yellow); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         
-        /* Файл жүктеу стилі */
-        .file-input-wrapper {
-            position: relative; background: rgba(255,255,255,0.05); border: 1px dashed var(--border);
-            border-radius: 10px; padding: 10px; text-align: center; cursor: pointer;
-            font-size: 13px; color: var(--text-muted); transition: background 0.2s;
+        h2 { text-align: center; color: var(--yellow); margin-top: 0; margin-bottom: 20px; font-weight: 800; }
+        
+        .form-group { margin-bottom: 15px; position: relative; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; }
+        
+        .input-row { display: flex; gap: 10px; }
+        .input-row input { flex: 1; }
+        
+        .form-group input[type="text"], 
+        .form-group input[type="tel"], 
+        .form-group input[type="password"] {
+            width: 100%; padding: 14px; background: rgba(255,255,255,0.05); 
+            border: 1px solid var(--border); border-radius: 10px; color: white;
+            font-size: 15px; outline: none; transition: border 0.3s;
         }
-        .file-input-wrapper:hover { background: rgba(255,255,255,0.1); }
-        .file-input-wrapper input[type="file"] {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+        .form-group input:focus { border-color: var(--yellow); box-shadow: 0 0 0 2px rgba(255,204,0,0.1); }
+        .form-group input::placeholder { color: #5a6d85; }
+
+        /* Код алу батырмасы */
+        .btn-send-code {
+            padding: 0 16px; background: var(--yellow); color: #111;
+            border: none; border-radius: 10px; font-weight: 700; font-size: 14px;
+            cursor: pointer; white-space: nowrap; transition: opacity 0.2s;
         }
-        .preview-img { display: none; max-width: 100px; margin-top: 10px; border-radius: 8px; border: 1px solid var(--border); }
+        .btn-send-code:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; }
+
+        /* Жасырын блок (код және пароль) */
+        #step2 { display: none; margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--border); }
+        #step2.active { display: block; animation: fadeIn 0.4s ease; }
         
         .btn-submit {
-            width: 100%; padding: 15px; background: var(--yellow); color: #111;
+            width: 100%; padding: 16px; background: var(--yellow); color: #111;
             border: none; border-radius: 12px; font-size: 16px; font-weight: 800;
             cursor: pointer; margin-top: 10px; transition: transform 0.1s;
         }
         .btn-submit:active { transform: scale(0.98); }
         .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
-        
-        .login-link { text-align: center; margin-top: 15px; font-size: 14px; color: var(--text-muted); }
+
+        .login-link { text-align: center; margin-top: 20px; font-size: 14px; color: var(--text-muted); }
         .login-link a { color: var(--yellow); text-decoration: none; font-weight: 600; }
+
+        /* Хабарламалар */
+        .msg { margin-top: 15px; padding: 12px; border-radius: 8px; font-size: 13px; display: none; text-align: center; }
+        .msg.show { display: block; }
+        .msg.error { background: rgba(227,75,89,0.1); border: 1px solid rgba(227,75,89,0.3); color: #f05a68; }
+        .msg.success { background: rgba(22,189,121,0.1); border: 1px solid rgba(22,189,121,0.3); color: var(--green); }
     </style>
 </head>
 <body>
 
     <div class="container">
         <h2>🚕 Жүргізуші болу</h2>
+        <div id="messageBox" class="msg"></div>
 
         <form id="driverRegisterForm">
-            <!-- Міндетті өрістер -->
+            <!-- 1-ҚАДАМ: Аты-жөні және телефон -->
             <div class="form-group">
                 <label>Аты-жөніңіз *</label>
                 <input type="text" id="driverName" required placeholder="Аты-жөніңізді жазыңыз">
@@ -70,38 +89,26 @@
 
             <div class="form-group">
                 <label>Телефон нөміріңіз *</label>
-                <input type="tel" id="driverPhone" required placeholder="+7 (777) 123-45-67">
-            </div>
-
-            <!-- Міндетті ЕМЕС фото өрістері -->
-            <div class="form-group">
-                <label>🪪 Жеке куәлік (алдыңғы беті) - міндетті емес</label>
-                <div class="file-input-wrapper">
-                    <span>Сурет таңдау үшін басыңыз</span>
-                    <input type="file" accept="image/*" onchange="previewImage(this, 'previewFront')">
+                <div class="input-row">
+                    <input type="tel" id="driverPhone" required placeholder="+7 (777) 123-45-67" inputmode="tel">
+                    <button type="button" class="btn-send-code" id="sendCodeBtn" onclick="sendSmsCode()">Код алу</button>
                 </div>
-                <img id="previewFront" class="preview-img" alt="Preview">
             </div>
 
-            <div class="form-group">
-                <label>🪪 Жеке куәлік (артқы беті) - міндетті емес</label>
-                <div class="file-input-wrapper">
-                    <span>Сурет таңдау үшін басыңыз</span>
-                    <input type="file" accept="image/*" onchange="previewImage(this, 'previewBack')">
+            <!-- 2-ҚАДАМ: Код және Пароль (әзірге жасырын) -->
+            <div id="step2">
+                <div class="form-group">
+                    <label>SMS Код *</label>
+                    <input type="text" id="smsCode" placeholder="4 таңбалы кодты енгізіңіз" inputmode="numeric" maxlength="4">
                 </div>
-                <img id="previewBack" class="preview-img" alt="Preview">
-            </div>
 
-            <div class="form-group">
-                <label>🤳 Өз суретіңіз (Селфи) - міндетті емес</label>
-                <div class="file-input-wrapper">
-                    <span>Сурет таңдау үшін басыңыз</span>
-                    <input type="file" accept="image/*" onchange="previewImage(this, 'previewSelfie')">
+                <div class="form-group">
+                    <label>Құпиясөз ойлап табыңыз *</label>
+                    <input type="password" id="driverPassword" placeholder="Кемінде 4 таңба">
                 </div>
-                <img id="previewSelfie" class="preview-img" alt="Preview">
-            </div>
 
-            <button type="submit" class="btn-submit" id="submitBtn">Өтінімді жіберу</button>
+                <button type="submit" class="btn-submit" id="submitBtn">Тіркелуді аяқтау</button>
+            </div>
         </form>
 
         <div class="login-link">
@@ -110,75 +117,129 @@
     </div>
 
     <script>
-        // --- Суретті алдын ала қарау функциясы ---
-        function previewImage(input, previewId) {
-            const preview = document.getElementById(previewId);
-            const wrapper = input.parentElement; // file-input-wrapper
-            const textSpan = wrapper.querySelector('span');
+        let timerInterval = null;
+        const phoneInput = document.getElementById('driverPhone');
+        const sendCodeBtn = document.getElementById('sendCodeBtn');
+        const step2 = document.getElementById('step2');
+        const msgBox = document.getElementById('messageBox');
 
-            if (input.files && input.files[0]) {
-                const file = input.files[0];
-                
-                if (!file.type.startsWith('image/')) {
-                    alert('Өтінеміз, тек сурет файлын жүктеңіз!');
-                    input.value = '';
-                    preview.style.display = 'none';
-                    textSpan.innerText = 'Сурет таңдау үшін басыңыз';
-                    return;
-                }
+        function showMsg(text, type) {
+            msgBox.textContent = text;
+            msgBox.className = `msg show ${type}`;
+            setTimeout(() => { msgBox.className = 'msg'; }, 5000);
+        }
 
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    preview.src = e.target.result;
-                    preview.style.display = 'block';
-                    textSpan.innerText = 'Сурет таңдалды ✅';
+        // Телефон нөмірін әдемілеу
+        phoneInput.addEventListener('input', function(e) {
+            let val = e.target.value.replace(/\D/g, '');
+            if (val.startsWith('8')) val = '7' + val.slice(1);
+            if (val.length > 11) val = val.slice(0, 11);
+            
+            let formatted = '';
+            if (val.length > 0) {
+                formatted = '+' + val[0];
+                if (val.length > 1) formatted += ' ' + val.slice(1, 4);
+                if (val.length > 4) formatted += ' ' + val.slice(4, 7);
+                if (val.length > 7) formatted += ' ' + val.slice(7, 9);
+                if (val.length > 9) formatted += ' ' + val.slice(9, 11);
+            }
+            e.target.value = formatted;
+        });
+
+        // --- 1. SMS КОД СҰРАУ ---
+        async function sendSmsCode() {
+            const phone = phoneInput.value.trim();
+            const digits = phone.replace(/\D/g, '');
+
+            if (digits.length < 11) {
+                return showMsg("Телефон нөмірін толық енгізіңіз!", "error");
+            }
+
+            sendCodeBtn.disabled = true;
+            sendCodeBtn.textContent = "Жіберілуде...";
+
+            try {
+                const response = await fetch('/api/driver?action=send_sms', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: phone })
+                });
+                const result = await response.json();
+
+                if (response.ok) {
+                    showMsg("Код сәтті жіберілді!", "success");
+                    step2.classList.add('active'); // Код және пароль өрістерін ашу
+                    
+                    // 60 секундтық таймер
+                    let timeLeft = 60;
+                    sendCodeBtn.textContent = `${timeLeft} сек`;
+                    
+                    timerInterval = setInterval(() => {
+                        timeLeft--;
+                        sendCodeBtn.textContent = `${timeLeft} сек`;
+                        if (timeLeft <= 0) {
+                            clearInterval(timerInterval);
+                            sendCodeBtn.disabled = false;
+                            sendCodeBtn.textContent = "Қайта алу";
+                        }
+                    }, 1000);
+
+                } else {
+                    showMsg(result.message || "Код жіберу мүмкін болмады", "error");
+                    sendCodeBtn.disabled = false;
+                    sendCodeBtn.textContent = "Код алу";
                 }
-                reader.readAsDataURL(file);
-            } else {
-                preview.src = '';
-                preview.style.display = 'none';
-                textSpan.innerText = 'Сурет таңдау үшін басыңыз';
+            } catch (e) {
+                showMsg("Сервермен байланыс үзілді", "error");
+                sendCodeBtn.disabled = false;
+                sendCodeBtn.textContent = "Код алу";
             }
         }
 
-        // --- Форманы жіберу ---
+        // --- 2. ТІРКЕЛУДІ АЯҚТАУ ---
         document.getElementById('driverRegisterForm').addEventListener('submit', async function(e) {
             e.preventDefault();
 
             const name = document.getElementById('driverName').value.trim();
-            const phone = document.getElementById('driverPhone').value.trim();
+            const phone = phoneInput.value.trim();
+            const code = document.getElementById('smsCode').value.trim();
+            const password = document.getElementById('driverPassword').value;
 
-            if (!name || !phone) {
-                alert("Аты-жөні мен телефон нөмірін толтыру міндетті!");
-                return;
+            if (!name || !phone || !code || !password) {
+                return showMsg("Барлық өрістерді толтырыңыз!", "error");
+            }
+            if (code.length < 4) {
+                return showMsg("Код 4 таңбадан тұруы керек!", "error");
+            }
+            if (password.length < 4) {
+                return showMsg("Құпиясөз кемінде 4 таңба болуы керек!", "error");
             }
 
             const btn = document.getElementById('submitBtn');
             btn.disabled = true;
-            btn.textContent = "Жіберілуде...";
+            btn.textContent = "Тіркелуде...";
 
             try {
-                // Серверге тек аты мен телефонды жібереміз (Vercel үшін JSON қолайлы)
                 const response = await fetch('/api/driver?action=register', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name: name, phone: phone })
+                    body: JSON.stringify({ full_name: name, phone: phone, code: code, password: password })
                 });
 
                 const result = await response.json();
 
                 if (response.ok) {
-                    alert(result.message || "Сәтті тіркелдіңіз! Енді жүйеге кіріңіз.");
-                    window.location.href = "/driver-login.html"; 
+                    showMsg("Сәтті тіркелдіңіз! Кіру бетіне өтуде...", "success");
+                    setTimeout(() => { window.location.href = "/driver-login.html"; }, 1500);
                 } else {
-                    alert("Қате: " + (result.message || "Белгісіз қате"));
+                    showMsg(result.message || "Қате кетті", "error");
+                    btn.disabled = false;
+                    btn.textContent = "Тіркелуді аяқтау";
                 }
             } catch (error) {
-                console.error("Қате:", error);
-                alert("Сервермен байланыс үзілді. Интернетті тексеріңіз.");
-            } finally {
+                showMsg("Сервермен байланыс үзілді. Интернетті тексеріңіз.", "error");
                 btn.disabled = false;
-                btn.textContent = "Өтінімді жіберу";
+                btn.textContent = "Тіркелуді аяқтау";
             }
         });
     </script>
