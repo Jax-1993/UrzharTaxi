@@ -5,68 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>TULPAR TAXI — Жүргізуші болып тіркелу</title>
     <style>
-        :root {
-            --yellow: #ffcc00;
-            --bg-dark: #101522;
-            --panel-bg: rgba(28, 37, 54, 0.95);
-            --border: #2e3a52;
-            --text-muted: #94a3b8;
-            --green: #16bd79;
-        }
+        :root { --yellow: #ffcc00; --bg-dark: #101522; --panel-bg: rgba(28, 37, 54, 0.95); --border: #2e3a52; --text-muted: #94a3b8; --green: #16bd79; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body {
-            margin: 0; padding: 20px; background: var(--bg-dark); color: white;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            display: flex; flex-direction: column; align-items: center; min-height: 100vh;
-        }
-        .container {
-            width: 100%; max-width: 400px; background: var(--panel-bg);
-            border: 1px solid var(--border); border-radius: 20px; padding: 24px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: fadeIn 0.4s ease;
-        }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        
+        body { margin: 0; padding: 20px; background: var(--bg-dark); color: white; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 400px; background: var(--panel-bg); border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
         h2 { text-align: center; color: var(--yellow); margin-top: 0; margin-bottom: 20px; font-weight: 800; }
-        
-        .form-group { margin-bottom: 15px; position: relative; }
+        .form-group { margin-bottom: 15px; }
         .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; }
-        
         .input-row { display: flex; gap: 10px; }
         .input-row input { flex: 1; }
-        
-        .form-group input {
-            width: 100%; padding: 14px; background: rgba(255,255,255,0.05); 
-            border: 1px solid var(--border); border-radius: 10px; color: white;
-            font-size: 15px; outline: none; transition: border 0.3s;
-        }
-        .form-group input:focus { border-color: var(--yellow); box-shadow: 0 0 0 2px rgba(255,204,0,0.1); }
-        .form-group input::placeholder { color: #5a6d85; }
-
-        .btn-send-code {
-            padding: 0 16px; background: var(--yellow); color: #111;
-            border: none; border-radius: 10px; font-weight: 700; font-size: 14px;
-            cursor: pointer; white-space: nowrap; transition: opacity 0.2s;
-        }
-        .btn-send-code:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; }
-
+        .form-group input { width: 100%; padding: 14px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 10px; color: white; font-size: 15px; outline: none; }
+        .form-group input:focus { border-color: var(--yellow); }
+        .btn-send-code { padding: 0 16px; background: var(--yellow); color: #111; border: none; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; }
+        .btn-send-code:disabled { background: var(--border); color: var(--text-muted); }
         #step2 { display: none; margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--border); }
-        #step2.active { display: block; animation: fadeIn 0.4s ease; }
-        
-        .btn-submit {
-            width: 100%; padding: 16px; background: var(--yellow); color: #111;
-            border: none; border-radius: 12px; font-size: 16px; font-weight: 800;
-            cursor: pointer; margin-top: 10px; transition: transform 0.1s;
-        }
-        .btn-submit:active { transform: scale(0.98); }
-        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
-
+        #step2.active { display: block; }
+        .btn-submit { width: 100%; padding: 16px; background: var(--yellow); color: #111; border: none; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 10px; }
         .login-link { text-align: center; margin-top: 20px; font-size: 14px; color: var(--text-muted); }
         .login-link a { color: var(--yellow); text-decoration: none; font-weight: 600; }
-
         .msg { margin-top: 15px; padding: 12px; border-radius: 8px; font-size: 13px; display: none; text-align: center; }
         .msg.show { display: block; }
-        .msg.error { background: rgba(227,75,89,0.1); border: 1px solid rgba(227,75,89,0.3); color: #f05a68; }
-        .msg.success { background: rgba(22,189,121,0.1); border: 1px solid rgba(22,189,121,0.3); color: var(--green); }
+        .msg.error { background: rgba(227,75,89,0.1); color: #f05a68; }
+        .msg.success { background: rgba(22,189,121,0.1); color: var(--green); }
     </style>
 </head>
 <body>
@@ -76,7 +36,6 @@
         <div id="messageBox" class="msg"></div>
 
         <form id="driverRegisterForm">
-            <!-- 1-ҚАДАМ: Аты-жөні және телефон -->
             <div class="form-group">
                 <label>Аты-жөніңіз *</label>
                 <input type="text" id="driverName" required placeholder="Аты-жөніңізді жазыңыз">
@@ -85,34 +44,27 @@
             <div class="form-group">
                 <label>Телефон нөміріңіз *</label>
                 <div class="input-row">
-                    <input type="tel" id="driverPhone" required placeholder="+7 (777) 123-45-67" inputmode="tel">
+                    <input type="tel" id="driverPhone" required placeholder="+7 (777) 123-45-67">
                     <button type="button" class="btn-send-code" id="sendCodeBtn" onclick="sendSmsCode()">Код алу</button>
                 </div>
             </div>
 
-            <!-- 2-ҚАДАМ: Код және Пароль (әзірге жасырын) -->
             <div id="step2">
                 <div class="form-group">
                     <label>SMS Код *</label>
-                    <input type="text" id="smsCode" placeholder="4 таңбалы кодты енгізіңіз" inputmode="numeric" maxlength="4">
+                    <input type="text" id="smsCode" placeholder="4 таңбалы код" maxlength="4">
                 </div>
-
                 <div class="form-group">
-                    <label>Құпиясөз ойлап табыңыз *</label>
+                    <label>Құпиясөз *</label>
                     <input type="password" id="driverPassword" placeholder="Кемінде 4 таңба">
                 </div>
-
                 <button type="submit" class="btn-submit" id="submitBtn">Тіркелуді аяқтау</button>
             </div>
         </form>
-
-        <div class="login-link">
-            Аккаунтыңыз бар ма? <a href="/driver-login.html">Кіру</a>
-        </div>
+        <div class="login-link">Аккаунтыңыз бар ма? <a href="/driver-login.html">Кіру</a></div>
     </div>
 
     <script>
-        let timerInterval = null;
         const phoneInput = document.getElementById('driverPhone');
         const sendCodeBtn = document.getElementById('sendCodeBtn');
         const step2 = document.getElementById('step2');
@@ -129,7 +81,6 @@
             let val = e.target.value.replace(/\D/g, '');
             if (val.startsWith('8')) val = '7' + val.slice(1);
             if (val.length > 11) val = val.slice(0, 11);
-            
             let formatted = '';
             if (val.length > 0) {
                 formatted = '+' + val[0];
@@ -141,20 +92,16 @@
             e.target.value = formatted;
         });
 
-        // --- 1. SMS КОД СҰРАУ ---
         async function sendSmsCode() {
             const phone = phoneInput.value.trim();
-            const digits = phone.replace(/\D/g, '');
-
-            if (digits.length < 11) {
-                return showMsg("Телефон нөмірін толық енгізіңіз!", "error");
-            }
+            if (phone.replace(/\D/g, '').length < 11) return showMsg("Нөмірді толық енгізіңіз!", "error");
 
             sendCodeBtn.disabled = true;
             sendCodeBtn.textContent = "Жіберілуде...";
 
             try {
-                const response = await fetch('/api/driver?action=send_sms', {
+                // БАҒЫТТАУ: /api/driver-register?action=send_sms
+                const response = await fetch('/api/driver-register?action=send_sms', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ phone: phone })
@@ -162,77 +109,64 @@
                 const result = await response.json();
 
                 if (response.ok) {
-                    showMsg("Код сәтті жіберілді! (Тестілеу режимінде болса, консольден қараңыз)", "success");
-                    step2.classList.add('active'); // Код және пароль өрістерін ашу
+                    showMsg("Код жіберілді! (Тестілеу: Vercel Logs-тан қараңыз)", "success");
+                    step2.classList.add('active');
                     
-                    // 60 секундтық таймер
                     let timeLeft = 60;
                     sendCodeBtn.textContent = `${timeLeft} сек`;
-                    
-                    timerInterval = setInterval(() => {
+                    const timer = setInterval(() => {
                         timeLeft--;
                         sendCodeBtn.textContent = `${timeLeft} сек`;
                         if (timeLeft <= 0) {
-                            clearInterval(timerInterval);
+                            clearInterval(timer);
                             sendCodeBtn.disabled = false;
                             sendCodeBtn.textContent = "Қайта алу";
                         }
                     }, 1000);
-
                 } else {
-                    showMsg(result.message || "Код жіберу мүмкін болмады", "error");
+                    showMsg(result.message || "Қате", "error");
                     sendCodeBtn.disabled = false;
                     sendCodeBtn.textContent = "Код алу";
                 }
             } catch (e) {
-                showMsg("Сервермен байланыс үзілді", "error");
+                showMsg("Байланыс үзілді", "error");
                 sendCodeBtn.disabled = false;
                 sendCodeBtn.textContent = "Код алу";
             }
         }
 
-        // --- 2. ТІРКЕЛУДІ АЯҚТАУ ---
         document.getElementById('driverRegisterForm').addEventListener('submit', async function(e) {
             e.preventDefault();
-
             const name = document.getElementById('driverName').value.trim();
             const phone = phoneInput.value.trim();
             const code = document.getElementById('smsCode').value.trim();
             const password = document.getElementById('driverPassword').value;
 
-            if (!name || !phone || !code || !password) {
-                return showMsg("Барлық өрістерді толтырыңыз!", "error");
-            }
-            if (code.length < 4) {
-                return showMsg("Код 4 таңбадан тұруы керек!", "error");
-            }
-            if (password.length < 4) {
-                return showMsg("Құпиясөз кемінде 4 таңба болуы керек!", "error");
-            }
+            if (!name || !phone || !code || !password) return showMsg("Барлық өрісті толтырыңыз!", "error");
 
             const btn = document.getElementById('submitBtn');
             btn.disabled = true;
             btn.textContent = "Тіркелуде...";
 
             try {
-                const response = await fetch('/api/driver?action=register', {
+                // БАҒЫТТАУ: /api/driver-register?action=register
+                const response = await fetch('/api/driver-register?action=register', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ full_name: name, phone: phone, code: code, password: password })
                 });
-
                 const result = await response.json();
 
                 if (response.ok) {
-                    showMsg("Сәтті тіркелдіңіз! Кіру бетіне өтуде...", "success");
+                    showMsg("Сәтті тіркелдіңіз!", "success");
                     setTimeout(() => { window.location.href = "/driver-login.html"; }, 1500);
                 } else {
-                    showMsg(result.message || "Қате кетті", "error");
+                    showMsg(result.message || "Қате", "error");
                     btn.disabled = false;
                     btn.textContent = "Тіркелуді аяқтау";
                 }
             } catch (error) {
-                showMsg("Сервермен байланыс үзілді. Интернетті тексеріңіз.", "error");
+                showMsg("Байланыс үзілді", "error");
                 btn.disabled = false;
                 btn.textContent = "Тіркелуді аяқтау";
             }
