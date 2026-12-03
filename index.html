@@ -23,65 +23,28 @@ html, body {
 
 #map{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;background:#dce9e9}
 
-/* 2GIS-тің БАРЛЫҚ стандартты батырмаларын жасыру */
-[class*="mapgl-zoom"], 
-[class*="mapgl-control"], 
-.mapgl-s-g-controls, 
-.mapgl-custom-controls, 
-.mapgl-floor-control,
-div[class*="controls"] {
-    display: none !important;
-}
+[class*="mapgl-zoom"], [class*="mapgl-control"], .mapgl-s-g-controls, .mapgl-custom-controls, .mapgl-floor-control, div[class*="controls"] { display: none !important; }
 
-/* ★★★ ЖАҢА ЗУМ БАТЫРМАЛАРЫНЫҢ СТИЛІ ★★★ */
-.custom-zoom-controls {
-    position: absolute;
-    right: 15px;
-    bottom: 330px; /* GPS батырмасының үстіне қою */
-    z-index: 150;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-.zoom-btn {
-    width: 50px;
-    height: 50px;
-    background: white;
-    color: #101114;
-    border: none;
-    border-radius: 50%;
-    font-size: 24px;
-    font-weight: bold;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-    cursor: pointer;
-    transition: transform 0.2s, background 0.2s;
-}
+.custom-zoom-controls { position: absolute; right: 15px; bottom: 330px; z-index: 150; display: flex; flex-direction: column; gap: 8px; }
+.zoom-btn { width: 50px; height: 50px; background: white; color: #101114; border: none; border-radius: 50%; font-size: 24px; font-weight: bold; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.2s, background 0.2s; }
 .zoom-btn:active { transform: scale(0.9); background: #f0f0f0; }
-/* ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ */
 
 .top-brand {position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: var(--yellow); color: #101114; padding: 8px 16px; border-radius: 25px; display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.2); backdrop-filter: blur(10px); pointer-events: none; letter-spacing: 0.5px;}
 .top-brand img { width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));}
 
-/* ★★★ ЖАҢА ПИН ДИЗАЙНЫ (ТАЯҚШАМЕН) ★★★ */
 .center-pin {position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%); z-index: 50; pointer-events: auto; cursor: pointer; display: none; flex-direction: column; align-items: center; transition: transform 0.1s;}
 .center-pin:active {transform: translate(-50%, -100%) scale(0.9);}
 .center-pin.show {display: flex;}
 .center-pin-label {background: white; padding: 8px 14px; border-radius: 12px; font-weight: 800; font-size: 14px; color: black; margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); position: relative; white-space: nowrap;}
 .center-pin-label::after {content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); border-width: 6px 6px 0; border-style: solid; border-color: white transparent transparent transparent;}
-
 .center-pin-icon-wrapper {position: relative; display: flex; flex-direction: column; align-items: center;}
 .center-pin-icon {width: 46px; height: 46px; background: var(--blue); border: 3px solid white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); transition: background 0.3s; z-index: 2;}
 .center-pin-stick {width: 4px; height: 35px; background: var(--blue); margin-top: -3px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); transition: background 0.3s;}
 .center-pin-dot {width: 12px; height: 12px; background: var(--blue); border: 2px solid white; border-radius: 50%; margin-top: -2px; box-shadow: 0 2px 6px rgba(0,0,0,0.4); transition: background 0.3s;}
 .center-pin.show .center-pin-icon {animation: pulse 2s infinite;}
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(59, 130, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); } }
-/* ★★★★★★★★★★★★★★★★★★★★★★★★★★ */
 
 .top-overlay{position:absolute;top:0;left:0;width:100%;padding:20px 15px;z-index:100;display:flex;align-items:flex-start;gap:15px;pointer-events:none;background:transparent;}
-
 .menu-btn-floating{pointer-events:auto;background:var(--yellow);border:none;color:#101114;width:45px;height:45px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.15);backdrop-filter:blur(10px); font-weight:bold;}
 .address-info{pointer-events:auto;color:#101114;margin-top:45px;} 
 .address-info p{margin:0;font-size:12px;font-weight:700;color:#4b5563; text-shadow: 0 1px 3px rgba(255,255,255,1);}
@@ -618,7 +581,7 @@ function setPointFromSearch(type, lat, lon, address) {
             document.getElementById('centerPin').classList.add('show');
             document.getElementById('centerPinLabel').innerText = translations[currentLang].pin_dest;
             document.getElementById('centerPinIcon').textContent = '🏁';
-            setPinColor('#101114'); // Қара түс
+            setPinColor('#101114');
         } else { getRoute(); }
     } else if (type === 'to') {
         endPoint = p;
@@ -652,9 +615,7 @@ function checkProfile() {
             localStorage.setItem('tulpar_passenger_name', user.name);
             localStorage.setItem('tulpar_passenger_phone', user.phone || '');
         }
-    } catch (e) {
-        console.warn('Profile parse error:', e);
-    }
+    } catch (e) { console.warn('Profile parse error:', e); }
 }
 
 function checkActiveOrder() {
@@ -787,7 +748,7 @@ function clearPoint(type){
     document.getElementById('centerPin').classList.add('show');
     document.getElementById('centerPinLabel').innerText = translations[currentLang].pin_pickup;
     document.getElementById('centerPinIcon').textContent = '🚶‍♂️';
-    setPinColor('var(--blue)'); // Көк түс
+    setPinColor('var(--blue)');
   } else if (type==='B') {
     endPoint = null;
     document.getElementById('to').value='';
@@ -798,7 +759,7 @@ function clearPoint(type){
     document.getElementById('centerPin').classList.add('show');
     document.getElementById('centerPinLabel').innerText = translations[currentLang].pin_dest;
     document.getElementById('centerPinIcon').textContent = '🏁';
-    setPinColor('#101114'); // Қара түс
+    setPinColor('#101114');
   }
   updateButtonState();
 }
@@ -919,7 +880,9 @@ async function makeOrder(){
   }catch(e){alert(e.message);button.disabled=false;button.textContent=translations[currentLang].btn_order;}
 }
 
-// ★★★ ФОТОНЫ АЛДЫН АЛА ҚАРАУ ФУНКЦИЯСЫ ★★★
+// ==========================================
+// ★★★ ЖҮРГІЗУШІ ТІРКЕЛУ ФУНКЦИЯЛАРЫ (ФОТО МІНДЕТТІ ЕМЕС) ★★★
+// ==========================================
 function setupPhotoInput(inputId, previewId) {
   document.getElementById(inputId).addEventListener('change', function() {
     const file = this.files[0], preview = document.getElementById(previewId);
@@ -938,9 +901,7 @@ async function compressImage(file) {
   const ctx = canvas.getContext('2d'); ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
   return canvas.toDataURL('image/jpeg', 0.6);
 }
-// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
-// ★★★ ЖҮРГІЗУШІ ТІРКЕЛУ ФУНКЦИЯСЫ (ЖАҢА) ★★★
 async function registerDriver(){
   const name=document.getElementById('regName').value.trim(); 
   const phone=document.getElementById('regPhone').value.trim();
@@ -987,9 +948,18 @@ async function registerDriver(){
     const result=await response.json(); 
     if(!response.ok) throw new Error(result.error||'Қате');
     
+    // ★ ПАРОЛЬДІ ЭКРАНҒА ШЫҒАРУ ★
     message.style.color='#07864f'; 
-    message.innerHTML='✅ Өтінім сәтті жіберілді! Әкімшілік қарайды.';
+    message.innerHTML=`
+      ✅ Өтінім сәтті жіберілді!<br><br>
+      <div style="background:#fff3cd; padding:12px; border-radius:8px; color:#856404; border:1px solid #ffeeba; text-align:center;">
+        Сіздің кіру пароліңіз: <br>
+        <b style="font-size:24px; letter-spacing:2px;">${result.password}</b><br>
+        <small>Осы парольді сақтап қойыңыз! Ол арқылы жүйеге кіресіз.</small>
+      </div>
+    `;
     
+    // Форманы тазалау
     ['regName','regPhone','carBrand','carModel','carYear','carNumber'].forEach(id=>document.getElementById(id).value='');
     ['carPhoto','idCardFront','idCardBack','driverLicense','selfiePhoto'].forEach(id=>document.getElementById(id).value='');
     document.querySelectorAll('.doc-preview, #carPhotoPreview').forEach(img => img.style.display = 'none');
