@@ -1,94 +1,91 @@
-import crypto from "crypto";
-import { promisify } from "util";
+import { randomUUID } from "crypto";
 
-const scrypt = promisify(crypto.scrypt);
+export default async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).json({ success: false, error: "Тек POST" });
+  
+  const { 
+    full_name, phone, car_brand, car_model, car_year, car_number, car_class, 
+    car_photo_base64, id_front_base64, id_back_base64, license_base64, selfie_base64 
+  } = req.body || {};
+  
+  // Енді тек аты, телефон, көлік маркасы, моделі және нөмірі міндетті
+  if (!full_name || !phone || !car_brand || !car_model || !car_number) {
+    return res.status(400).json({ success: false, error: "Аты-жөні, телефон және көлік мәліметтері міндетті!" });
+  }
 
-function normalizePhone(phone) {
+  const URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
+  const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!URL || !KEY) return res.status(500).json({ success: false, error: "Сервер баптауы жоқ" });
+
   let digits = String(phone || "").replace(/\D/g, "");
   if (digits.startsWith("8")) digits = "7" + digits.slice(1);
   if (digits.length === 10) digits = "7" + digits;
-  return "+" + digits.slice(-11);
-}
+  const cleanPhone = "+" + digits.slice(-11);
 
-async function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const derived = await scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 });
-  return `scrypt$${salt}$${derived.toString("hex")}`;
-}
+  // Суреттерді дайындау (тек бар болса)
+  const files = [
+    { key: 'car_photo_path', base64: car_photo_base64 },
+    { key: 'id_card_front_path', base64: id_front_base64 },
+    { key: 'id_card_back_path', base64: id_back_base64 },
+    { key: 'driver_license_path', base64: license_base64 },
+    { key: 'selfie_path', base64: selfie_base64 }
+  ];
 
-export default async function handler(req, res) {
-  if (req.method !== "POST") return res.status(405).json({ success: false, message: "Тек POST" });
-  
-  const action = req.query?.action || "register";
-  const URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
-  const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
+  const uploadedPaths = [];
+  const filePaths = {
+    car_photo_path: null, id_card_front_path: null, id_card_back_path: null, 
+    driver_license_path: null, selfie_path: null
+  };
 
-  if (!URL || !KEY) return res.status(500).json({ success: false, message: "Сервер баптауы жоқ" });
+  try {
+    // Тек бар болған суреттерді жүктеу
+    for (const file of files) {
+      if (file.base64) {
+        const base64Data = file.base64.replace(/^data:image\/\w+;base64,/, "");
+        const buffer = Buffer.from(base64Data, "base64");
+        const fileName = `${randomUUID()}.jpg`;
+        
+        const upRes = await fetch(`${URL}/storage/v1/object/driver-cars/${fileName}`, {
+          method: "POST", 
+          headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "image/jpeg" }, 
+          body: buffer
+        });
+        
+        if (upRes.ok) {
+          filePaths[file.key] = fileName;
+          uploadedPaths.push(fileName);
+        }
+      }
+    }
 
-  // --- 1. SMS КОД ЖІБЕРУ ---
-  if (action === "send_sms") {
-    const { phone } = req.body || {};
-    if (!phone) return res.status(400).json({ success: false, message: "Телефон нөмірі қажет" });
-
-    const cleanPhone = normalizePhone(phone);
-    const checkRes = await fetch(`${URL}/rest/v1/drivers?phone=eq.${encodeURIComponent(cleanPhone)}&select=id`, { headers });
-    const existing = await checkRes.json();
-    if (existing.length > 0) return res.status(409).json({ success: false, message: "Бұл нөмір бұрын тіркелген!" });
-
-    const code = Math.floor(1000 + Math.random() * 9000).toString();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-
-    const dbRes = await fetch(`${URL}/rest/v1/sms_codes`, {
-      method: "POST",
-      headers: { ...headers, Prefer: "resolution=merge-duplicates" },
-      body: JSON.stringify({ phone: cleanPhone, code: code, expires_at: expiresAt })
+    // Дерекқорға сақтау
+    const dbRes = await fetch(`${URL}/rest/v1/driver_applications`, {
+      method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ 
+        full_name, 
+        phone: cleanPhone,
+        car_brand, car_model, car_year: car_year ? Number(car_year) : null, 
+        car_number: car_number.toUpperCase(), car_class, 
+        car_photo_path: filePaths.car_photo_path,
+        id_card_front_path: filePaths.id_card_front_path,
+        id_card_back_path: filePaths.id_card_back_path,
+        driver_license_path: filePaths.driver_license_path,
+        selfie_path: filePaths.selfie_path,
+        status: "pending" 
+      })
     });
+    
+    if (!dbRes.ok) {
+      throw new Error("Өтінім сақталмады (телефон бұрын тіркелген болуы мүмкін)");
+    }
 
-    if (!dbRes.ok) return res.status(500).json({ success: false, message: "Кодты сақтау мүмкін болмады" });
+    return res.status(201).json({ success: true, message: "Өтінім сәтті жіберілді!" });
 
-    // ТЕСТІЛЕУ ҮШІН КОДТЫ VERCEL LOGS-ҚА ШЫҒАРАМЫЗ
-    console.log(`[SMS ТЕСТ] ${cleanPhone} нөміріне код: ${code}`);
-
-    return res.status(200).json({ success: true, message: "SMS код жіберілді" });
+  } catch (e) { 
+    // Егер қате болса, жүктелген суреттерді өшіру
+    for (const path of uploadedPaths) {
+      await fetch(`${URL}/storage/v1/object/driver-cars/${path}`, { method: "DELETE", headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
+    }
+    return res.status(500).json({ success: false, error: e.message }); 
   }
-
-  // --- 2. ТІРКЕЛУДІ АЯҚТАУ ---
-  const { full_name, phone, code, password } = req.body || {};
-
-  if (!full_name || !phone || !code || !password) {
-    return res.status(400).json({ success: false, message: "Барлық өрістерді толтырыңыз!" });
-  }
-
-  const cleanPhone = normalizePhone(phone);
-
-  const codeRes = await fetch(`${URL}/rest/v1/sms_codes?phone=eq.${encodeURIComponent(cleanPhone)}&code=eq.${code}&select=*`, { headers });
-  const codes = await codeRes.json();
-
-  if (codes.length === 0) return res.status(400).json({ success: false, message: "SMS код қате!" });
-  if (new Date(codes[0].expires_at) < new Date()) return res.status(400).json({ success: false, message: "Кодтың уақыты өтті!" });
-
-  const passwordHash = await hashPassword(password);
-  
-  const insertRes = await fetch(`${URL}/rest/v1/drivers`, {
-    method: "POST",
-    headers: headers,
-    body: JSON.stringify({
-      full_name: full_name, 
-      phone: cleanPhone,
-      password_hash: passwordHash,
-      is_online: false,
-      is_blocked: false
-    })
-  });
-
-  if (!insertRes.ok) {
-    const errText = await insertRes.text();
-    console.error("REGISTER_ERROR:", errText);
-    return res.status(500).json({ success: false, message: "Дерекқорға жазу кезінде қате кетті" });
-  }
-
-  await fetch(`${URL}/rest/v1/sms_codes?phone=eq.${encodeURIComponent(cleanPhone)}`, { method: "DELETE", headers: headers });
-
-  return res.status(201).json({ success: true, message: "Сәтті тіркелдіңіз!" });
 }
