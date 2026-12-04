@@ -37,7 +37,6 @@ body { margin: 0; padding: 0; background: var(--bg-dark); color: white; font-fam
 .comm-unpaid { color: var(--yellow); font-weight: 700; }
 .comm-paid { color: var(--green); font-weight: 700; }
 
-/* ЧАТ СТИЛІ */
 #chatView { display: none; flex-direction: column; height: 100%; padding: 0; z-index: 100; background: var(--bg-dark); }
 #chatView.active { display: flex; }
 .chat-header { padding: 15px; background: var(--bg-dark); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
@@ -59,7 +58,6 @@ body { margin: 0; padding: 0; background: var(--bg-dark); color: white; font-fam
 
 <div class="loading-indicator" id="loadingIndicator">⏳ Жүктелуде...</div>
 
-<!-- СТАТИСТИКА БЕТІ -->
 <div class="page-container active" id="page-stats">
     <div class="page-header">
         <span>📊 Басқару панелі</span>
@@ -80,7 +78,6 @@ body { margin: 0; padding: 0; background: var(--bg-dark); color: white; font-fam
     </div>
 </div>
 
-<!-- ТАПСЫРЫСТАР (ӨТІНІМДЕР) БЕТІ -->
 <div class="page-container" id="page-orders">
     <div class="page-header">
         <span>📝 Жаңа өтінімдер</span>
@@ -89,7 +86,6 @@ body { margin: 0; padding: 0; background: var(--bg-dark); color: white; font-fam
     <div id="ordersList"></div>
 </div>
 
-<!-- ЧАТ БЕТІ (Жүргізушілер тізімі) -->
 <div class="page-container" id="page-chat">
     <div class="page-header">
         <span>💬 Жүргізушілермен чат</span>
@@ -97,7 +93,6 @@ body { margin: 0; padding: 0; background: var(--bg-dark); color: white; font-fam
     <div id="chatDriversList"></div>
 </div>
 
-<!-- АШЫЛҒАН ЧАТ ТЕРЕЗЕСІ -->
 <div class="page-container" id="chatView">
     <div class="chat-header">
         <button class="back-btn" onclick="closeChatView()">←</button>
@@ -112,7 +107,6 @@ body { margin: 0; padding: 0; background: var(--bg-dark); color: white; font-fam
     </div>
 </div>
 
-<!-- ТӨМЕНГІ НАВИГАЦИЯ -->
 <div class="bottom-nav" id="mainNav">
     <div class="nav-item active" onclick="switchTab('stats')" id="nav-stats">
         <span class="icon">📊</span><span>Статистика</span>
@@ -221,7 +215,7 @@ async function loadStats() {
         }
     } catch (e) { 
         console.error(e);
-        if(e.message !== "Сессия аяқталды") alert("❌ " + e.message); 
+        document.getElementById("driversList").innerHTML = `<div class="empty-state" style="color:var(--red)">Қате: ${e.message}</div>`;
     } finally { showLoading(false); }
 }
 
@@ -244,7 +238,6 @@ async function toggleBlockDriver(driverId, blockStatus) {
     }
 }
 
-// ★★★ ЖАҢАРТЫЛҒАН: Өтінімдерді жүктеу және СУРЕТТЕРДІ көрсету ★★★
 async function loadOrders() {
     showLoading(true);
     try {
@@ -254,7 +247,6 @@ async function loadOrders() {
             box.innerHTML = '<div class="empty-state">Жаңа өтінімдер жоқ</div>';
         } else {
             box.innerHTML = d.applications.map(app => {
-                // Суреттерді тексеру және көрсету
                 let photosHtml = '';
                 if (app.car_photo_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Көлік</small><br><img src="${app.car_photo_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></div>`;
                 if (app.selfie_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Селфи</small><br><img src="${app.selfie_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></div>`;
@@ -280,11 +272,10 @@ async function loadOrders() {
             }).join('');
         }
     } catch (e) { 
-        if(e.message !== "Сессия аяқталды") alert("❌ " + e.message); 
+        document.getElementById("ordersList").innerHTML = `<div class="empty-state" style="color:var(--red)">Қате: ${e.message}</div>`;
     } finally { showLoading(false); }
 }
 
-// ★★★ ЖАҢАРТЫЛҒАН: Бекіту (Парольсіз) ★★★
 async function approveApp(id) {
     if(!confirm("Бұл өтінімді бекітесіз бе?")) return;
     showLoading(true);
@@ -322,7 +313,7 @@ async function loadDriversForChat() {
             `).join('');
         }
     } catch (e) { 
-        if(e.message !== "Сессия аяқталды") alert("❌ " + e.message); 
+        document.getElementById("chatDriversList").innerHTML = `<div class="empty-state" style="color:var(--red)">Қате: ${e.message}</div>`;
     } finally { showLoading(false); }
 }
 
