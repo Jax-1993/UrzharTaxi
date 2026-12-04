@@ -52,21 +52,7 @@ body { margin: 0; padding: 0; background: var(--bg-dark); color: white; font-fam
 .chat-input-area input:focus { border-color: var(--yellow); }
 .chat-input-area button { background: var(--yellow); color: #101114; border: none; width: 50px; border-radius: 12px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
-/* ★★★ ЖАҢА: ҚЫЗЫЛ НҮКТЕ (BADGE) ★★★ */
-.badge {
-    position: absolute;
-    top: -2px;
-    right: 25%;
-    background: var(--red);
-    color: white;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 2px 6px;
-    border-radius: 10px;
-    border: 2px solid #17191e;
-    display: none;
-}
-/* ★★★★★★★★★★★★★★★★★★★★★★★★★★★ */
+.badge { position: absolute; top: -2px; right: 25%; background: var(--red); color: white; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 10px; border: 2px solid #17191e; display: none; }
 </style>
 </head>
 <body>
@@ -94,10 +80,10 @@ body { margin: 0; padding: 0; background: var(--bg-dark); color: white; font-fam
     </div>
 </div>
 
-<!-- ТАПСЫРЫСТАР БЕТІ -->
+<!-- ТАПСЫРЫСТАР (ӨТІНІМДЕР) БЕТІ -->
 <div class="page-container" id="page-orders">
     <div class="page-header">
-        <span>🚕 Барлық тапсырыстар</span>
+        <span>📝 Жаңа өтінімдер</span>
         <button class="logout-btn" onclick="loadOrders()">🔄 Жаңарту</button>
     </div>
     <div id="ordersList"></div>
@@ -132,11 +118,11 @@ body { margin: 0; padding: 0; background: var(--bg-dark); color: white; font-fam
         <span class="icon">📊</span><span>Статистика</span>
     </div>
     <div class="nav-item" onclick="switchTab('orders')" id="nav-orders">
-        <span class="icon">🚕</span><span>Тапсырыстар</span>
+        <span class="icon">🚕</span><span>Өтінімдер</span>
     </div>
     <div class="nav-item" onclick="switchTab('chat')" id="nav-chat">
         <span class="icon">💬</span><span>Чат</span>
-        <span class="badge" id="chatBadge">0</span> <!-- Жаңа хат белгісі -->
+        <span class="badge" id="chatBadge">0</span>
     </div>
 </div>
 
@@ -160,7 +146,6 @@ async function api(url, options = {}) {
     return data;
 }
 
-// ★★★ ЖАҢА: ЧАТҚА КЕЛГЕН ХАТТАРДЫ ТЕКСЕРУ ★★★
 async function checkUnreadMessages() {
     try {
         const d = await api("/api/admin?action=unread_messages");
@@ -175,7 +160,6 @@ async function checkUnreadMessages() {
         // Егер бэкендте бұл функция болмаса, қате шығармаймыз
     }
 }
-// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
 function switchTab(tab) {
     document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
@@ -191,7 +175,6 @@ function switchTab(tab) {
     if (tab === 'orders') loadOrders();
     if (tab === 'chat') {
         loadDriversForChat();
-        // Чатқа кіргенде нүктені жасырамыз
         document.getElementById('chatBadge').style.display = 'none';
     }
 }
@@ -208,7 +191,7 @@ async function loadStats() {
         document.getElementById("stat-commission").textContent = "0 ₸";
 
         if (!driversData.drivers || driversData.drivers.length === 0) {
-            driversBox.innerHTML = '<div class="empty-state">Жүргізушілер жоқ</div>';
+            driversBox.innerHTML = '<div class="empty-state">Белсенді жүргізушілер жоқ</div>';
         } else {
             driversBox.innerHTML = driversData.drivers.map(dr => {
                 const isBlocked = dr.is_blocked;
@@ -261,6 +244,7 @@ async function toggleBlockDriver(driverId, blockStatus) {
     }
 }
 
+// ★★★ ЖАҢАРТЫЛҒАН: Өтінімдерді жүктеу және СУРЕТТЕРДІ көрсету ★★★
 async function loadOrders() {
     showLoading(true);
     try {
@@ -269,30 +253,44 @@ async function loadOrders() {
         if (!d.applications || d.applications.length === 0) {
             box.innerHTML = '<div class="empty-state">Жаңа өтінімдер жоқ</div>';
         } else {
-            box.innerHTML = d.applications.map(app => `
+            box.innerHTML = d.applications.map(app => {
+                // Суреттерді тексеру және көрсету
+                let photosHtml = '';
+                if (app.car_photo_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Көлік</small><br><img src="${app.car_photo_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></div>`;
+                if (app.selfie_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Селфи</small><br><img src="${app.selfie_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></div>`;
+                if (app.id_card_front_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Куәлік</small><br><img src="${app.id_card_front_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></div>`;
+                
+                return `
                 <div class="order-card">
                     <div style="display:flex; justify-content:space-between;">
                         <div class="price">${escapeHtml(app.full_name)}</div>
                     </div>
-                    <div class="addr">📞 ${escapeHtml(app.phone)}<br>🚗 ${escapeHtml(app.car_brand)} ${escapeHtml(app.car_model)} (${escapeHtml(app.car_number)})</div>
+                    <div class="addr">
+                        📞 ${escapeHtml(app.phone)}<br>
+                        🚗 ${escapeHtml(app.car_brand || '—')} ${escapeHtml(app.car_model || '')} (${escapeHtml(app.car_number || '—')})<br>
+                        📅 ${new Date(app.created_at || Date.now()).toLocaleString('kk-KZ')}
+                    </div>
+                    ${photosHtml ? `<div style="display:flex; flex-wrap:wrap; margin:10px 0;">${photosHtml}</div>` : ''}
                     <div style="display:flex; gap:5px; margin-top:10px;">
                         <button class="btn-action green" onclick="approveApp('${app.id}')">✅ Бекіту</button>
                         <button class="btn-action red" onclick="rejectApp('${app.id}')">❌ Бас тарту</button>
                     </div>
                 </div>
-            `).join('');
+                `;
+            }).join('');
         }
     } catch (e) { 
         if(e.message !== "Сессия аяқталды") alert("❌ " + e.message); 
     } finally { showLoading(false); }
 }
 
+// ★★★ ЖАҢАРТЫЛҒАН: Бекіту (Парольсіз) ★★★
 async function approveApp(id) {
     if(!confirm("Бұл өтінімді бекітесіз бе?")) return;
     showLoading(true);
     try {
-        const d = await api("/api/admin?action=approve", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ id }) });
-        alert("✅ Бекітілді!\nУақытша құпиясөз: " + d.temporary_password);
+        await api("/api/admin?action=approve", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ id }) });
+        alert("✅ Жүргізуші сәтті бекітілді!\nОл өзінің 6 таңбалы кодымен жүйеге кіре алады.");
         loadOrders();
     } catch (e) { alert("❌ " + e.message); } finally { showLoading(false); }
 }
@@ -402,11 +400,8 @@ async function logout() {
 
 document.addEventListener('DOMContentLoaded', () => {
     loadStats();
-    
-    // ★★★ ЖАҢА: Әр 3 секунд сайын жаңа хаттарды тексереміз ★★★
-    checkUnreadMessages(); // Бірінші рет шақырамыз
+    checkUnreadMessages();
     globalMessageCheck = setInterval(checkUnreadMessages, 3000);
-    // ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 });
 </script>
 </body>
