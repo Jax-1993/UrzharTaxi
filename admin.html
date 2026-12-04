@@ -150,9 +150,7 @@ async function checkUnreadMessages() {
         } else {
             badge.style.display = 'none';
         }
-    } catch (e) {
-        // Егер бэкендте бұл функция болмаса, қате шығармаймыз
-    }
+    } catch (e) {}
 }
 
 function switchTab(tab) {
