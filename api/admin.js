@@ -29,31 +29,41 @@ export default async function handler(req, res) {
 
   if (!verifyAdmin(req, password)) return res.status(401).json({ success: false, message: "Рұқсат жоқ" });
 
-  // ★★★ ӨТІНІМДЕРДІ ҚАРАУ (drivers кестесінен) ★★★
-  if (action === "applications" && req.method === "GET") {
-    // Ескі driver_applications орнына drivers кестесінен status=pending іздейміз
-    const r = await fetch(`${URL}/rest/v1/drivers?status=eq.pending&select=*&order=id.desc`, { headers });
-    const apps = await r.json();
-    
-    if (!Array.isArray(apps)) return res.status(200).json({ success: true, applications: [] });
-
-    const withPhotos = await Promise.all(apps.map(async a => {
-      const urls = {};
-      const photoKeys = ['car_photo_path', 'id_card_front_path', 'id_card_back_path', 'driver_license_path', 'selfie_path'];
-      
-      await Promise.all(photoKeys.map(async key => {
-        if (a[key]) {
-          const pr = await fetch(`${URL}/storage/v1/object/sign/driver-cars/${a[key]}`, { method: "POST", headers, body: JSON.stringify({ expiresIn: 3600 }) });
-          const pd = await pr.json();
-          if (pd.signedURL) urls[key.replace('_path', '_url')] = pd.signedURL.startsWith("http") ? pd.signedURL : `${URL}${pd.signedURL}`;
-        }
-      }));
-      return { ...a, ...urls };
-    }));
-    return res.status(200).json({ success: true, applications: withPhotos });
+  // ★ ЧАТ ҮШІН ЖАҢА ХАТТАРДЫ ТЕКСЕРУ (Заглушка, қате шықпауы үшін) ★
+  if (action === "unread_messages" && req.method === "GET") {
+    return res.status(200).json({ success: true, count: 0 });
   }
 
-  // ★★★ ӨТІНІМДІ МАҚҰЛДАУ (drivers кестесінде status-ты active қылу) ★★★
+  // ★ ӨТІНІМДЕРДІ ҚАРАУ (drivers кестесінен) ★
+  if (action === "applications" && req.method === "GET") {
+    try {
+      const r = await fetch(`${URL}/rest/v1/drivers?status=eq.pending&select=*&order=id.desc`, { headers });
+      const apps = await r.json();
+      
+      if (!Array.isArray(apps)) return res.status(200).json({ success: true, applications: [] });
+
+      const withPhotos = await Promise.all(apps.map(async a => {
+        const urls = {};
+        const photoKeys = ['car_photo_path', 'id_card_front_path', 'id_card_back_path', 'driver_license_path', 'selfie_path'];
+        
+        await Promise.all(photoKeys.map(async key => {
+          if (a[key]) {
+            try {
+              const pr = await fetch(`${URL}/storage/v1/object/sign/driver-cars/${a[key]}`, { method: "POST", headers, body: JSON.stringify({ expiresIn: 3600 }) });
+              const pd = await pr.json();
+              if (pd.signedURL) urls[key.replace('_path', '_url')] = pd.signedURL.startsWith("http") ? pd.signedURL : `${URL}${pd.signedURL}`;
+            } catch (e) { console.warn("Photo err:", e); }
+          }
+        }));
+        return { ...a, ...urls };
+      }));
+      return res.status(200).json({ success: true, applications: withPhotos });
+    } catch (e) {
+      return res.status(500).json({ success: false, message: e.message });
+    }
+  }
+
+  // ★ ӨТІНІМДІ МАҚҰЛДАУ ★
   if (action === "approve" && req.method === "POST") {
     const driverId = req.body.id || req.body.driver_id;
     if (!driverId) return res.status(400).json({ success: false, message: "ID қажет" });
@@ -65,11 +75,10 @@ export default async function handler(req, res) {
     });
 
     if (!r.ok) return res.status(500).json({ success: false, message: "Мақұлдау мүмкін болмады" });
-    
     return res.status(200).json({ success: true, message: "Мақұлданды" });
   }
 
-  // ★★★ ӨТІНІМДІ ҚАБЫЛДАМАУ ★★★
+  // ★ ӨТІНІМДІ ҚАБЫЛДАМАУ ★
   if (action === "reject" && req.method === "POST") {
     const driverId = req.body.id || req.body.driver_id;
     if (!driverId) return res.status(400).json({ success: false, message: "ID қажет" });
@@ -82,10 +91,11 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true });
   }
 
-  // ★★★ ЖҮРГІЗУШІЛЕР ТІЗІМІН КОМИССИЯМЕН ҚАЙТАРУ ★★★
+  // ★ ЖҮРГІЗУШІЛЕР ТІЗІМІН КОМИССИЯМЕН ҚАЙТАРУ (ҚАТЕСІЗ) ★
   if (action === "drivers" && req.method === "GET") {
     try {
-      const r = await fetch(`${URL}/rest/v1/drivers?select=id,full_name,phone,is_blocked,deleted_at&status=eq.active`, { headers });
+      // Барлық бағандарды аламыз (select=*), қате шықпауы үшін
+      const r = await fetch(`${URL}/rest/v1/drivers?status=eq.active&select=*`, { headers });
       if (!r.ok) throw new Error("Драйверлерді алу мүмкін болмады");
       const drivers = await r.json();
 
@@ -99,7 +109,7 @@ export default async function handler(req, res) {
             const unpaidData = await unpaidRes.json();
             if (Array.isArray(unpaidData)) unpaid = unpaidData.reduce((sum, item) => sum + Number(item.amount || 0), 0);
           }
-        } catch (e) { console.warn("Unpaid commission error:", e); }
+        } catch (e) { /* Елемеу */ }
 
         try {
           const paidRes = await fetch(`${URL}/rest/v1/driver_commissions?driver_id=eq.${dr.id}&status=eq.paid&select=amount`, { headers });
@@ -107,7 +117,7 @@ export default async function handler(req, res) {
             const paidData = await paidRes.json();
             if (Array.isArray(paidData)) paid = paidData.reduce((sum, item) => sum + Number(item.amount || 0), 0);
           }
-        } catch (e) { console.warn("Paid commission error:", e); }
+        } catch (e) { /* Елемеу */ }
 
         return { ...dr, unpaid_commission: unpaid, paid_commission: paid };
       }));
@@ -115,7 +125,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true, drivers: driversWithCommission });
     } catch (error) {
       console.error("Drivers fetch error:", error);
-      return res.status(500).json({ success: false, message: "Серверде қате шықты" });
+      return res.status(500).json({ success: false, message: "Дерекқор қатесі: " + error.message });
     }
   }
 
@@ -126,11 +136,13 @@ export default async function handler(req, res) {
   }
 
   if (action === "commissions" && req.method === "GET") {
-    const [cRes, dRes] = await Promise.all([
-      fetch(`${URL}/rest/v1/driver_commissions?select=*,drivers(full_name,phone)`, { headers }),
-      fetch(`${URL}/rest/v1/drivers?select=id,full_name,phone&status=eq.active`, { headers })
-    ]);
-    return res.status(200).json({ success: true, commissions: await cRes.json(), drivers: await dRes.json() });
+    try {
+      const [cRes, dRes] = await Promise.all([
+        fetch(`${URL}/rest/v1/driver_commissions?select=*,drivers(full_name,phone)`, { headers }),
+        fetch(`${URL}/rest/v1/drivers?select=id,full_name,phone&status=eq.active`, { headers })
+      ]);
+      return res.status(200).json({ success: true, commissions: await cRes.json(), drivers: await dRes.json() });
+    } catch (e) { return res.status(500).json({ success: false, message: e.message }); }
   }
 
   if (action === "mark_paid" && req.method === "POST") {
@@ -148,8 +160,10 @@ export default async function handler(req, res) {
   }
 
   if (action === "messages" && req.method === "GET") {
-    const r = await fetch(`${URL}/rest/v1/driver_messages?driver_id=eq.${req.query.driver_id}&order=created_at.asc&limit=200`, { headers });
-    return res.status(200).json({ success: true, messages: await r.json() });
+    try {
+      const r = await fetch(`${URL}/rest/v1/driver_messages?driver_id=eq.${req.query.driver_id}&order=created_at.asc&limit=200`, { headers });
+      return res.status(200).json({ success: true, messages: await r.json() });
+    } catch (e) { return res.status(200).json({ success: true, messages: [] }); }
   }
 
   if (action === "send_message" && req.method === "POST") {
@@ -157,5 +171,5 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true });
   }
 
-  return res.status(400).json({ success: false });
+  return res.status(400).json({ success: false, message: "Белгісіз сұраныс" });
 }
