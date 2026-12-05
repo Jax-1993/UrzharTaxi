@@ -23,30 +23,50 @@ export default async function handler(req, res) {
   if (req.method === "POST") {
     try {
       const { from, to, car, distance, price, payment, phone, name, pickup_latitude, pickup_longitude, destination_latitude, destination_longitude } = req.body || {};
-      if (!from || !to || !phone || !name || price === undefined) return res.status(400).json({ error: "Мәліметтер толық емес" });
+      
+      // Міндетті өрістерді тексеру
+      if (!from || !to || !phone || !name || price === undefined) {
+        return res.status(400).json({ error: "Мәліметтер толық емес (from, to, phone, name, price міндетті)" });
+      }
 
       const trackingToken = crypto.randomBytes(32).toString("hex");
       const trackingTokenHash = crypto.createHash("sha256").update(trackingToken).digest("hex");
       
-      const carClassMap = { "Эконом": "economy", "Бизнес": "comfort", "Комфорт+": "comfort_plus", "Бизнес+": "comfort_plus" };
+      const carClassMap = { 
+        "Эконом": "economy", 
+        "Бизнес": "comfort", 
+        "Комфорт+": "comfort_plus", 
+        "Бизнес+": "comfort_plus" 
+      };
       const carClass = carClassMap[car] || "economy";
 
       const orderData = {
-        passenger_name: String(name).trim(), passenger_phone: String(phone).trim(),
-        pickup_address: String(from).trim(), destination_address: String(to).trim(),
-        car_class: carClass, distance_km: Number(distance) || null, price: Number(price),
-        payment_method: payment || "cash", status: "searching",
+        passenger_name: String(name).trim(), 
+        passenger_phone: String(phone).trim(),
+        pickup_address: String(from).trim(), 
+        destination_address: String(to).trim(),
+        car_class: carClass, 
+        distance_km: Number(distance) || null, 
+        price: Number(price),
+        payment_method: payment || "cash", 
+        status: "searching",
         passenger_tracking_token_hash: trackingTokenHash
       };
 
-      if (pickup_latitude) orderData.pickup_latitude = Number(pickup_latitude);
-      if (pickup_longitude) orderData.pickup_longitude = Number(pickup_longitude);
-      if (destination_latitude) orderData.destination_latitude = Number(destination_latitude);
-      if (destination_longitude) orderData.destination_longitude = Number(destination_longitude);
+      // Координаталарды қосу (егер бар болса)
+      if (pickup_latitude && pickup_longitude) {
+        orderData.pickup_latitude = Number(pickup_latitude);
+        orderData.pickup_longitude = Number(pickup_longitude);
+      }
+      if (destination_latitude && destination_longitude) {
+        orderData.destination_latitude = Number(destination_latitude);
+        orderData.destination_longitude = Number(destination_longitude);
+      }
 
       // 1. Дерекқорға сақтау
       const r = await fetch(`${URL}/rest/v1/orders`, {
-        method: "POST", headers: { ...headers, Prefer: "return=representation" },
+        method: "POST", 
+        headers: { ...headers, Prefer: "return=representation" },
         body: JSON.stringify(orderData)
       });
       
@@ -54,15 +74,15 @@ export default async function handler(req, res) {
       
       if (!r.ok || !dbResult[0]?.id) {
         console.error("Supabase сақтау қатесі:", dbResult);
-        return res.status(502).json({ error: "Сақтау мүмкін болмады" });
+        return res.status(502).json({ error: "Тапсырысты сақтау мүмкін болмады" });
       }
 
-      // 2. Telegram-ға хабарлама жіберу
+      // 2. Telegram-ға хабарлама жіберу (админге)
       const token = process.env.TELEGRAM_BOT_TOKEN;
       const chatId = process.env.TELEGRAM_CHAT_ID;
 
       if (token && chatId) {
-        const message = "🚕 ҮРЖАР TAXI — ЖАҢА ТАПСЫРЫС\n\n" +
+        const message = "🚕 TULPAR TAXI — ЖАҢА ТАПСЫРЫС\n\n" +
           "👤 Жолаушы: " + name + "\n" +
           "📞 Телефон: " + phone + "\n" +
           "🟢 Қайдан: " + from + "\n" +
@@ -73,7 +93,6 @@ export default async function handler(req, res) {
           "💵 Төлем: " + (payment || "Қолма-қол");
 
         try {
-          // МҰНДА AWAIT ҚОСЫЛДЫ! Vercel функциясы хат жіберілмейінше жабылмайды.
           const tgRes = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
             method: "POST", 
             headers: { "Content-Type": "application/json" },
@@ -90,15 +109,20 @@ export default async function handler(req, res) {
           console.error("Telegram желілік қатесі:", tgErr.message);
         }
       } else {
-        console.error("Telegram токен немесе Чат ID орнатылмаған!");
+        console.warn("Telegram токен немесе Чат ID орнатылмаған! Хабарлама жіберілмейді.");
       }
 
       // Жолаушыға сәтті жауап қайтару
-      return res.status(200).json({ success: true, orderId: dbResult[0].id, trackingToken });
+      return res.status(200).json({ 
+        success: true, 
+        orderId: dbResult[0].id, 
+        trackingToken,
+        message: "Тапсырыс сәтті қабылданды"
+      });
       
     } catch (e) { 
-      console.error("Сервер қатесі:", e);
-      return res.status(500).json({ error: "Сервер қатесі" }); 
+      console.error("Сервер қатесі (POST):", e);
+      return res.status(500).json({ error: "Серверде қате пайда болды" }); 
     }
   }
 
@@ -115,6 +139,7 @@ export default async function handler(req, res) {
 
       const tokenHash = crypto.createHash("sha256").update(trackingToken).digest("hex");
 
+      // Тапсырысты тексеру
       const getOrderRes = await fetch(`${URL}/rest/v1/orders?id=eq.${orderId}&select=id,driver_id,rating,passenger_tracking_token_hash`, { headers });
       const orders = await getOrderRes.json();
 
@@ -125,13 +150,14 @@ export default async function handler(req, res) {
       const order = orders[0];
 
       if (order.passenger_tracking_token_hash !== tokenHash) {
-        return res.status(403).json({ error: "Рұқсат жоқ" });
+        return res.status(403).json({ error: "Бұл тапсырысқа рұқсатыңыз жоқ" });
       }
 
       if (order.rating) {
         return res.status(400).json({ error: "Бұл тапсырыс бұрын бағаланған" });
       }
 
+      // Тапсырысты жаңарту
       const updateOrderRes = await fetch(`${URL}/rest/v1/orders?id=eq.${orderId}`, {
         method: "PATCH",
         headers,
@@ -144,6 +170,7 @@ export default async function handler(req, res) {
 
       if (!updateOrderRes.ok) throw new Error("Тапсырысты жаңарту мүмкін болмады");
 
+      // Жүргізушінің рейтингін жаңарту
       if (order.driver_id) {
         const getDriverRes = await fetch(`${URL}/rest/v1/drivers?id=eq.${order.driver_id}&select=average_rating,total_ratings`, { headers });
         const drivers = await getDriverRes.json();
@@ -169,8 +196,8 @@ export default async function handler(req, res) {
 
       return res.status(200).json({ success: true, message: "Баға сәтті сақталды" });
     } catch (e) {
-      console.error("Бағалау қатесі:", e);
-      return res.status(500).json({ error: "Сервер қатесі" });
+      console.error("Бағалау қатесі (PATCH):", e);
+      return res.status(500).json({ error: "Серверде қате пайда болды" });
     }
   }
 
