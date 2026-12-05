@@ -28,6 +28,7 @@ html, body {
 
 #map{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;background:#dce9e9}
 
+/* MapLibre басқару элементтерін жасыру */
 .maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right { display: none !important; }
 
 .custom-zoom-controls { position: absolute; right: 15px; bottom: 330px; z-index: 150; display: flex; flex-direction: column; gap: 8px; }
@@ -150,6 +151,7 @@ html, body {
 </head>
 <body>
 
+<!-- ===== БАРЛЫҚ HTML ЭЛЕМЕНТТЕРІ ===== -->
 <div class="geo-modal-overlay" id="geoModal">
   <div class="geo-modal">
     <h3 data-i18n="geo_title">Тұлпар таксиді пайдалану үшін орналасқан жеріңізді қосыңыз</h3>
@@ -341,12 +343,14 @@ html, body {
     <div class="sheet-text-content" id="textSheetContent"></div>
 </div>
 
-<!-- ===== TULPAR MAP КЛАСЫ (MapLibre compatibility) ===== -->
+<!-- ========================================== -->
+<!-- БАРЛЫҚ JAVASCRIPT КОДЫ ОСЫ ЖЕРДЕ -->
+<!-- ========================================== -->
 <script>
-/* TULPAR MAP — MapLibre compatibility layer (Full Enhanced) */
+// ========== TULPAR MAP КЛАСЫ ==========
 (function () {
   const ml = window.maplibregl;
-  if (!ml) { console.error("TULPAR MAP: MapLibre жүктелмеді"); return; }
+  if (!ml) { console.error("MapLibre жүктелмеді"); return; }
 
   class TulparMap {
     constructor(container, options = {}) {
@@ -363,16 +367,9 @@ html, body {
         maxZoom: 20
       });
       this._markers = new Map();
-      this._passengerMarkers = new Map();
-      this._realtimeChannel = null;
-      this._routeCounter = 0;
-      this._animationFrame = null;
-      this._routeData = null;
-
       this._map.on('load', () => {
         this._enhanceRoads();
         this._enable3DBuildings();
-        this._setupBuildingClicks();
       });
     }
 
@@ -394,11 +391,8 @@ html, body {
         const buildingSource = 'openmaptiles';
         if (m.getSource(buildingSource)) {
           m.addLayer({
-            id: 'tulpar-3d-buildings',
-            source: buildingSource,
-            'source-layer': 'building',
-            type: 'fill-extrusion',
-            minzoom: 14,
+            id: 'tulpar-3d-buildings', source: buildingSource, 'source-layer': 'building',
+            type: 'fill-extrusion', minzoom: 14,
             paint: {
               'fill-extrusion-color': '#b0b0b0',
               'fill-extrusion-height': ['get', 'render_height'],
@@ -411,19 +405,6 @@ html, body {
       }
     }
 
-    _setupBuildingClicks() {
-      const m = this._map;
-      const layerId = 'tulpar-3d-buildings';
-      m.on('mouseenter', layerId, () => { m.getCanvas().style.cursor = 'pointer'; });
-      m.on('mouseleave', layerId, () => { m.getCanvas().style.cursor = ''; });
-      m.on('click', layerId, (e) => {
-        if (e.features.length > 0) {
-          const name = e.features[0].properties.name || 'Ғимарат';
-          new ml.Popup({ offset: 15 }).setLngLat(e.lngLat).setHTML(`<strong>${name}</strong>`).addTo(m);
-        }
-      });
-    }
-
     getMap() { return this._map; }
     getCenter() { const c = this._map.getCenter(); return [c.lng, c.lat]; }
     setCenter(coords) { this._map.setCenter(coords); return this; }
@@ -433,71 +414,14 @@ html, body {
     on(event, callback) { this._map.on(event, callback); return this; }
     off(event, callback) { this._map.off(event, callback); return this; }
     emit(event) { this._map.fire(event); }
-    fitBounds(bounds) { this._map.fitBounds(bounds, { padding: 40 }); return this; }
-
-    setMode(mode) {
-      if (mode === '3d') this._map.easeTo({ pitch: 60, bearing: -20, duration: 1000 });
-      else this._map.easeTo({ pitch: 0, bearing: 0, duration: 1000 });
-    }
-
-    addPassengerMarker(passengerId, coords) {
-      if (this._passengerMarkers.has(passengerId)) {
-        this._passengerMarkers.get(passengerId).setLngLat(coords);
-        return this._passengerMarkers.get(passengerId);
+    
+    fitBounds(bounds) {
+      if (bounds.southWest && bounds.northEast) {
+        this._map.fitBounds([bounds.southWest, bounds.northEast], { padding: bounds.padding || 40 });
+      } else {
+        this._map.fitBounds(bounds, { padding: 40 });
       }
-      const passengerSvg = `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="#3B82F6" stroke="white" stroke-width="2"/><circle cx="12" cy="8" r="3" fill="white"/><path d="M7 18C7 15 9.5 13 12 13C14.5 13 17 15 17 18" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>`;
-      const el = document.createElement('div');
-      el.innerHTML = passengerSvg;
-      el.style.width = '36px'; el.style.height = '36px';
-      el.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))';
-      const marker = new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat(coords).addTo(this._map);
-      this._passengerMarkers.set(passengerId, marker);
-      return marker;
-    }
-
-    removePassengerMarker(passengerId) {
-      const marker = this._passengerMarkers.get(passengerId);
-      if (marker) { marker.remove(); this._passengerMarkers.delete(passengerId); }
-    }
-
-    async drawRoute(fromCoords, toCoords, options = {}) {
-      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${fromCoords[0]},${fromCoords[1]};${toCoords[0]},${toCoords[1]}?overview=full&geometries=geojson`;
-      try {
-        const response = await fetch(osrmUrl, { headers: { 'User-Agent': 'TulparTaxi/1.0' } });
-        const data = await response.json();
-        if (data.code !== 'Ok' || !data.routes || data.routes.length === 0) throw new Error('Маршрут табылмады');
-        const route = data.routes[0];
-        const coordinates = route.geometry.coordinates;
-        const distance = (route.distance / 1000).toFixed(1);
-        const duration = Math.round(route.duration / 60);
-        this._drawRouteLine(coordinates, options);
-        this._routeData = { coordinates, distance, duration };
-        const bounds = coordinates.reduce((acc, c) => {
-          acc[0][0] = Math.min(acc[0][0], c[0]); acc[0][1] = Math.min(acc[0][1], c[1]);
-          acc[1][0] = Math.max(acc[1][0], c[0]); acc[1][1] = Math.max(acc[1][1], c[1]);
-          return acc;
-        }, [[Infinity, Infinity], [-Infinity, -Infinity]]);
-        this._map.fitBounds(bounds, { padding: 80 });
-        return { coordinates, distance, duration };
-      } catch (error) {
-        console.error('Маршрут қатесі:', error);
-        return null;
-      }
-    }
-
-    _drawRouteLine(coordinates, options = {}) {
-      const routeId = `tulpar-route-${++this._routeCounter}`;
-      const sourceId = `${routeId}-source`;
-      const draw = () => {
-        const m = this._map;
-        if (m.getLayer(routeId)) m.removeLayer(routeId);
-        if (m.getSource(sourceId)) m.removeSource(sourceId);
-        m.addSource(sourceId, { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } } });
-        m.addLayer({ id: routeId, type: 'line', source: sourceId, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': options.color || '#3B82F6', 'line-width': options.width || 6, 'line-opacity': 0.9 } });
-        m.addLayer({ id: `${routeId}-outline`, type: 'line', source: sourceId, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': (options.width || 6) + 4, 'line-opacity': 0.6 } }, routeId);
-      };
-      if (this._map.isStyleLoaded()) draw();
-      else this._map.once('load', draw);
+      return this;
     }
 
     clearRoutes() {
@@ -511,208 +435,95 @@ html, body {
           }
         });
       }
-      this._routeData = null;
-    }
-
-    animateDriverAlongRoute(driverId, speedKmh = 40, onUpdate = null, onComplete = null) {
-      if (!this._routeData || !this._routeData.coordinates) { console.error("Маршрут деректері жоқ."); return; }
-      if (this._animationFrame) cancelAnimationFrame(this._animationFrame);
-      const coordinates = this._routeData.coordinates;
-      const marker = this._markers.get(driverId) || this.addDriverMarker(driverId, coordinates[0]);
-      const speedMs = (speedKmh * 1000) / 3600;
-      let lastTime = performance.now();
-      let currentIndex = 0;
-      let progress = 0;
-
-      const getDistance = (c1, c2) => {
-        const R = 6371e3; const lat1 = c1[1] * Math.PI / 180; const lat2 = c2[1] * Math.PI / 180;
-        const dLat = (c2[1] - c1[1]) * Math.PI / 180; const dLng = (c2[0] - c1[0]) * Math.PI / 180;
-        const a = Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
-        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-      };
-      const interpolate = (c1, c2, t) => [c1[0] + (c2[0] - c1[0]) * t, c1[1] + (c2[1] - c1[1]) * t];
-
-      const animate = (time) => {
-        const deltaTime = (time - lastTime) / 1000; lastTime = time;
-        if (deltaTime <= 0) { this._animationFrame = requestAnimationFrame(animate); return; }
-        let distanceToMove = speedMs * deltaTime;
-        while (distanceToMove > 0 && currentIndex < coordinates.length - 1) {
-          const currentPoint = coordinates[currentIndex]; const nextPoint = coordinates[currentIndex + 1];
-          const segmentDistance = getDistance(currentPoint, nextPoint); const remainingInSegment = segmentDistance * (1 - progress);
-          if (distanceToMove < remainingInSegment) { progress += distanceToMove / segmentDistance; distanceToMove = 0; }
-          else { distanceToMove -= remainingInSegment; currentIndex++; progress = 0; }
-        }
-        if (currentIndex >= coordinates.length - 1) {
-          const finalCoords = coordinates[coordinates.length - 1];
-          marker.setLngLat(finalCoords);
-          if (onUpdate) onUpdate(finalCoords, 100);
-          if (onComplete) onComplete();
-          this._animationFrame = null; return;
-        }
-        const currentPoint = coordinates[currentIndex]; const nextPoint = coordinates[currentIndex + 1];
-        const currentCoords = interpolate(currentPoint, nextPoint, progress);
-        marker.setLngLat(currentCoords);
-        const totalProgress = ((currentIndex + progress) / (coordinates.length - 1)) * 100;
-        if (onUpdate) onUpdate(currentCoords, totalProgress);
-        this._animationFrame = requestAnimationFrame(animate);
-      };
-      this._animationFrame = requestAnimationFrame(animate);
-    }
-
-    stopAnimation() { if (this._animationFrame) { cancelAnimationFrame(this._animationFrame); this._animationFrame = null; } }
-
-    addDriverMarker(driverId, coords) {
-      if (this._markers.has(driverId)) return this._markers.get(driverId);
-      const carSvg = `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 11L6.5 6.5C6.7 5.9 7.3 5.5 8 5.5H16C16.7 5.5 17.3 5.9 17.5 6.5L19 11" stroke="#1F2937" stroke-width="2" stroke-linecap="round"/><rect x="2" y="11" width="20" height="8" rx="2" fill="#FBBF24" stroke="#1F2937" stroke-width="2"/><circle cx="7" cy="19" r="2" fill="#1F2937"/><circle cx="17" cy="19" r="2" fill="#1F2937"/></svg>`;
-      const el = document.createElement('div');
-      el.innerHTML = carSvg;
-      el.style.width = '40px'; el.style.height = '40px';
-      el.style.filter = 'drop-shadow(0 4px 6px rgba(0,0,0,0.3))';
-      const marker = new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat(coords).addTo(this._map);
-      this._markers.set(driverId, marker);
-      return marker;
-    }
-
-    async startRealtimeTracking(supabaseUrl, supabaseKey, driverId) {
-      const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-      const supabase = createClient(supabaseUrl, supabaseKey);
-      this._realtimeChannel = supabase.channel(`driver-location-${driverId}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'drivers', filter: `id=eq.${driverId}` }, (payload) => {
-        const { lat, lng } = payload.new;
-        if (lat && lng) this._updateDriverPosition(driverId, [lng, lat]);
-      }).subscribe();
-    }
-
-    _updateDriverPosition(driverId, coords) {
-      const marker = this._markers.get(driverId);
-      if (marker) marker.setLngLat(coords);
-      else this.addDriverMarker(driverId, coords);
-    }
-
-    stopRealtimeTracking() { if (this._realtimeChannel) { this._realtimeChannel.unsubscribe(); this._realtimeChannel = null; } }
-
-    clear() {
-      document.querySelectorAll('.maplibregl-marker').forEach(m => m.remove());
-      this._markers.clear();
-      this._passengerMarkers.clear();
-      this.clearRoutes();
-      this.stopAnimation();
     }
   }
 
-  window.mapgl = { Map: TulparMap };
-  console.log("🐎 TULPAR MAP (MapLibre) дайын");
+  class TulparMarker {
+    constructor(map, options) {
+      this.map = map;
+      this.element = document.createElement("div");
+      if (options.html) this.element.innerHTML = options.html;
+      else {
+        this.element.style.width = '24px'; this.element.style.height = '24px';
+        this.element.style.backgroundColor = '#3b82f6'; this.element.style.borderRadius = '50%';
+        this.element.style.border = '2px solid white';
+      }
+      let anchor = 'bottom';
+      if (options.anchor && !Array.isArray(options.anchor)) anchor = options.anchor;
+      
+      this.marker = new ml.Marker({ element: this.element, anchor: anchor })
+        .setLngLat(options.coordinates)
+        .addTo(map.getMap());
+    }
+    setCoordinates(coords) { this.marker.setLngLat(coords); return this; }
+    destroy() { this.marker.remove(); }
+  }
+
+  let lineCounter = 0;
+  class TulparPolyline {
+    constructor(map, options) {
+      this.map = map;
+      this.id = "tulpar-route-" + (++lineCounter);
+      this.sourceId = this.id + "-source";
+      this.coordinates = options.coordinates;
+      this.width = options.width || 6;
+      this.color = options.color || "#3b82f6";
+      this.opacity = options.opacity || 0.95;
+      this.add();
+    }
+    add() {
+      const m = this.map.getMap();
+      const draw = () => {
+        if (m.getSource(this.sourceId)) return;
+        m.addSource(this.sourceId, {
+          type: "geojson",
+          data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: this.coordinates } }
+        });
+        m.addLayer({
+          id: this.id, type: "line", source: this.sourceId,
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": this.color, "line-width": this.width, "line-opacity": this.opacity }
+        });
+      };
+      if (m.isStyleLoaded()) draw();
+      else m.once("load", draw);
+    }
+    setColor(color) {
+      this.color = color;
+      if (this.map.getMap().getLayer(this.id)) this.map.getMap().setPaintProperty(this.id, "line-color", color);
+      return this;
+    }
+    destroy() {
+      const m = this.map.getMap();
+      if (m.getLayer(this.id)) m.removeLayer(this.id);
+      if (m.getSource(this.sourceId)) m.removeSource(this.sourceId);
+    }
+  }
+
+  window.mapgl = { Map: TulparMap, HtmlMarker: TulparMarker, Polyline: TulparPolyline };
+  console.log("🐎 TULPAR MAP дайын");
 })();
-</script>
 
-<!-- ===== НЕГІЗГІ JS ===== -->
-<script>
-// ========== PWA SERVICE WORKER ==========
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/service-worker.js')
-            .then(reg => console.log('SW registered:', reg.scope))
-            .catch(err => console.log('SW registration failed:', err));
-    });
-}
-
+// ========== НЕГІЗГІ ЛОГИКА ==========
 const translations = {
     kk: {
-        page_title: "TULPAR TAXI",
-        drawer_profile: "Профиль", drawer_driver_reg: "Жүргізуші болып тіркелу", drawer_driver_cab: "Жүргізуші кабинеті", drawer_lang: "Тіл таңдау", drawer_admin: "Әкімшілік",
-        menu_terms: "Пайдаланушы келісімі", menu_privacy: "Құпиялылық саясаты",
-        pin_pickup: "Мінетін жер", pin_dest: "Баратын жер",
-        map_address_label: "Картадағы мекенжай >", loading: "Анықталуда...",
-        active_order_banner: "🚕 Белсенді тапсырысыңыз бар. Бақылауға өту →",
-        btn_support: "Қолдау", btn_continue: "Жалғастыру",
-        input_from: "📍 Қай жерден мінесіз?", input_to: "🏁 Қайда барасыз?",
+        page_title: "TULPAR TAXI", drawer_profile: "Профиль", drawer_driver_reg: "Жүргізуші болып тіркелу", drawer_driver_cab: "Жүргізуші кабинеті", drawer_lang: "Тіл таңдау", drawer_admin: "Әкімшілік",
+        menu_terms: "Пайдаланушы келісімі", menu_privacy: "Құпиялылық саясаты", pin_pickup: "Мінетін жер", pin_dest: "Баратын жер",
+        map_address_label: "Картадағы мекенжай >", loading: "Анықталуда...", active_order_banner: "🚕 Белсенді тапсырысыңыз бар. Бақылауға өту →",
+        btn_support: "Қолдау", btn_continue: "Жалғастыру", input_from: "📍 Қай жерден мінесіз?", input_to: "🏁 Қайда барасыз?",
         geo_title: "Тұлпар таксиді пайдалану үшін орналасқан жеріңізді қосыңыз", geo_loc_title: "Құрылғының орналасқан жері", geo_loc_sub: "Жақын жердегі көліктерді табу үшін", geo_acc_title: "Дәл геолокация", geo_acc_sub: "Мінетін жерді дәл анықтау үшін", btn_enable_gps: "Қосу", btn_manual: "Қолмен таңдау",
         car_select_title: "🚘 Көлігіңізді таңдаңыз", car_eco: "Эконом", car_eco_sub: "Күнделікті сапарға", car_bus: "Бизнес", car_bus_sub: "Кең әрі жайлы көлік", car_bus_plus: "Бизнес+", car_bus_plus_sub: "Жоғары санатты көлік", btn_continue_main: "ЖАЛҒАСТЫРУ →", btn_back_map: "← Картаға қайту",
         pass_title: "👤 Жолаушы туралы ақпарат", btn_edit: "Өзгерту", input_name: "Аты-жөніңіз", input_phone: "Телефон нөміріңіз", btn_order: "🚕 ТАПСЫРЫС БЕРУ", btn_back_car: "← Көлік таңдауға қайту",
         order_sent: "✅ Тапсырыс жіберілді!", order_wait: "Жүргізушінің тағайындалуы күтілуде...", order_redirect: "⏳ Бақылау бетіне өтуде...",
-        reg_title: "🚘 Жүргізуші болып тіркелу", 
-        reg_optional_note: "Тек аты-жөні мен телефон міндетті. Қалғандары міндетті емес.",
-        reg_main_info: "👤 Негізгі мәліметтер",
-        reg_code_title: "🔐 Кіру коды (міндетті емес)",
-        input_code_optional: "Өз 6 таңбалы кодыңыз",
-        reg_code_hint: "Бос қалдырсаңыз, жүйе автоматты 6 таңбалы код жасайды",
-        reg_car_info_optional: "🚗 Көлік туралы ақпарат (міндетті емес)",
-        input_name_req: "Аты-жөніңіз *", input_phone_req: "Телефон нөміріңіз *",
-        input_brand_opt: "Көлік маркасы", input_model_opt: "Көлік моделі", input_number_opt: "Мемлекеттік нөмірі",
-        input_year: "Шыққан жылы",
-        reg_photos_optional: "📸 Фотосуреттер (міндетті емес)",
-        reg_photo_car: "Көліктің фотосы",
-        reg_id_front: "Жеке куәлік (алдыңғы беті)",
-        reg_id_back: "Жеке куәлік (артқы беті)",
-        reg_license: "Жүргізуші куәлігі",
-        reg_selfie: "Селфи",
-        btn_send_req: "ӨТІНІМДІ ЖІБЕРУ", btn_home: "← Басты бет",
-        sheet_lang_title: "Тілді таңдаңыз", passenger_default: "Жолаушы",
-        terms_title: "Пайдаланушы келісімі", privacy_title: "Құпиялылық саясаты",
-        gps_not_supported: "Браузеріңіз GPS-ті қолдамайды.", gps_error: "GPS рұқсаты берілмеді немесе қате шықты.",
-        terms_text: `<p>Осы қосымшаны пайдалану арқылы сіз "Тұлпар Такси" қызметінің ережелерімен толық келісесіз.</p>`,
-        privacy_text: `<p>Біз сіздің жеке деректеріңіздің қауіпсіздігіне үлкен мән береміз.</p>`
+        reg_title: "🚘 Жүргізуші болып тіркелу", reg_optional_note: "Тек аты-жөні мен телефон міндетті. Қалғандары міндетті емес.", reg_main_info: "👤 Негізгі мәліметтер", reg_code_title: "🔐 Кіру коды (міндетті емес)", input_code_optional: "Өз 6 таңбалы кодыңыз", reg_code_hint: "Бос қалдырсаңыз, жүйе автоматты 6 таңбалы код жасайды", reg_car_info_optional: "🚗 Көлік туралы ақпарат (міндетті емес)", input_name_req: "Аты-жөніңіз *", input_phone_req: "Телефон нөміріңіз *", input_brand_opt: "Көлік маркасы", input_model_opt: "Көлік моделі", input_number_opt: "Мемлекеттік нөмірі", input_year: "Шыққан жылы", reg_photos_optional: "📸 Фотосуреттер (міндетті емес)", reg_photo_car: "Көліктің фотосы", reg_id_front: "Жеке куәлік (алдыңғы беті)", reg_id_back: "Жеке куәлік (артқы беті)", reg_license: "Жүргізуші куәлігі", reg_selfie: "Селфи", btn_send_req: "ӨТІНІМДІ ЖІБЕРУ", btn_home: "← Басты бет",
+        sheet_lang_title: "Тілді таңдаңыз", passenger_default: "Жолаушы", terms_title: "Пайдаланушы келісімі", privacy_title: "Құпиялылық саясаты", gps_not_supported: "Браузеріңіз GPS-ті қолдамайды.", gps_error: "GPS рұқсаты берілмеді немесе қате шықты.",
+        terms_text: `<p>Осы қосымшаны пайдалану арқылы сіз "Тұлпар Такси" қызметінің ережелерімен толық келісесіз.</p>`, privacy_text: `<p>Біз сіздің жеке деректеріңіздің қауіпсіздігіне үлкен мән береміз.</p>`
     },
     ru: {
-        page_title: "TULPAR TAXI", drawer_profile: "Профиль", drawer_driver_reg: "Регистрация водителя", drawer_driver_cab: "Кабинет водителя", drawer_lang: "Выбрать язык", drawer_admin: "Админ-панель",
-        menu_terms: "Пользовательское соглашение", menu_privacy: "Политика конфиденциальности", pin_pickup: "Место посадки", pin_dest: "Куда едем",
-        map_address_label: "Адрес на карте >", loading: "Определение...", active_order_banner: "🚕 У вас есть активный заказ. Перейти к отслеживанию →",
-        btn_support: "Поддержка", btn_continue: "Продолжить", input_from: "📍 Откуда поедете?", input_to: "🏁 Куда едем?",
-        geo_title: "Включите геолокацию для использования Tulpar Taxi", geo_loc_title: "Местоположение устройства", geo_loc_sub: "Для поиска машин поблизости", geo_acc_title: "Точная геолокация", geo_acc_sub: "Для точного определения места посадки", btn_enable_gps: "Включить", btn_manual: "Выбрать вручную",
-        car_select_title: "🚘 Выберите автомобиль", car_eco: "Эконом", car_eco_sub: "Для ежедневных поездок", car_bus: "Бизнес", car_bus_sub: "Просторный и комфортный", car_bus_plus: "Бизнес+", car_bus_plus_sub: "Авто высшего класса", btn_continue_main: "ПРОДОЛЖИТЬ →", btn_back_map: "← Вернуться к карте",
-        pass_title: "👤 Информация о пассажире", btn_edit: "Изменить", input_name: "Ваше имя", input_phone: "Номер телефона", btn_order: "🚕 ЗАКАЗАТЬ", btn_back_car: "← Назад к выбору авто",
-        order_sent: "✅ Заказ отправлен!", order_wait: "Ожидание назначения водителя...", order_redirect: "⏳ Переход на страницу отслеживания...",
-        reg_title: "🚘 Регистрация водителя", 
-        reg_optional_note: "Обязательны только имя и телефон. Остальное необязательно.",
-        reg_main_info: "👤 Основные данные",
-        reg_code_title: "🔐 Код входа (необязательно)",
-        input_code_optional: "Свой 6-значный код",
-        reg_code_hint: "Оставьте пустым — система создаст 6-значный код",
-        reg_car_info_optional: "🚗 Информация об авто (необязательно)",
-        input_name_req: "Ваше имя *", input_phone_req: "Номер телефона *",
-        input_brand_opt: "Марка авто", input_model_opt: "Модель авто", input_number_opt: "Гос. номер",
-        input_year: "Год выпуска",
-        reg_photos_optional: "📸 Фотографии (необязательно)",
-        reg_photo_car: "Фото авто",
-        reg_id_front: "Удостоверение (перед)",
-        reg_id_back: "Удостоверение (зад)",
-        reg_license: "Водительские права",
-        reg_selfie: "Селфи",
-        btn_send_req: "ОТПРАВИТЬ ЗАЯВКУ", btn_home: "← На главную",
-        sheet_lang_title: "Выберите язык", passenger_default: "Пассажир", terms_title: "Пользовательское соглашение", privacy_title: "Политика конфиденциальности",
-        gps_not_supported: "Ваш браузер не поддерживает GPS.", gps_error: "Доступ к GPS запрещен или произошла ошибка.",
-        terms_text: `<p>Используя это приложение, вы полностью соглашаетесь с правилами сервиса "Tulpar Taxi".</p>`,
-        privacy_text: `<p>Мы придаем большое значение безопасности ваших личных данных.</p>`
+        page_title: "TULPAR TAXI", drawer_profile: "Профиль", drawer_driver_reg: "Регистрация водителя", drawer_driver_cab: "Кабинет водителя", drawer_lang: "Выбрать язык", drawer_admin: "Админ-панель", menu_terms: "Пользовательское соглашение", menu_privacy: "Политика конфиденциальности", pin_pickup: "Место посадки", pin_dest: "Куда едем", map_address_label: "Адрес на карте >", loading: "Определение...", active_order_banner: "🚕 У вас есть активный заказ. Перейти к отслеживанию →", btn_support: "Поддержка", btn_continue: "Продолжить", input_from: "📍 Откуда поедете?", input_to: "🏁 Куда едем?", geo_title: "Включите геолокацию для использования Tulpar Taxi", geo_loc_title: "Местоположение устройства", geo_loc_sub: "Для поиска машин поблизости", geo_acc_title: "Точная геолокация", geo_acc_sub: "Для точного определения места посадки", btn_enable_gps: "Включить", btn_manual: "Выбрать вручную", car_select_title: "🚘 Выберите автомобиль", car_eco: "Эконом", car_eco_sub: "Для ежедневных поездок", car_bus: "Бизнес", car_bus_sub: "Просторный и комфортный", car_bus_plus: "Бизнес+", car_bus_plus_sub: "Авто высшего класса", btn_continue_main: "ПРОДОЛЖИТЬ →", btn_back_map: "← Вернуться к карте", pass_title: "👤 Информация о пассажире", btn_edit: "Изменить", input_name: "Ваше имя", input_phone: "Номер телефона", btn_order: "🚕 ЗАКАЗАТЬ", btn_back_car: "← Назад к выбору авто", order_sent: "✅ Заказ отправлен!", order_wait: "Ожидание назначения водителя...", order_redirect: "⏳ Переход на страницу отслеживания...", reg_title: "🚘 Регистрация водителя", reg_optional_note: "Обязательны только имя и телефон. Остальное необязательно.", reg_main_info: "👤 Основные данные", reg_code_title: "🔐 Код входа (необязательно)", input_code_optional: "Свой 6-значный код", reg_code_hint: "Оставьте пустым — система создаст 6-значный код", reg_car_info_optional: "🚗 Информация об авто (необязательно)", input_name_req: "Ваше имя *", input_phone_req: "Номер телефона *", input_brand_opt: "Марка авто", input_model_opt: "Модель авто", input_number_opt: "Гос. номер", input_year: "Год выпуска", reg_photos_optional: "📸 Фотографии (необязательно)", reg_photo_car: "Фото авто", reg_id_front: "Удостоверение (перед)", reg_id_back: "Удостоверение (зад)", reg_license: "Водительские права", reg_selfie: "Селфи", btn_send_req: "ОТПРАВИТЬ ЗАЯВКУ", btn_home: "← На главную", sheet_lang_title: "Выберите язык", passenger_default: "Пассажир", terms_title: "Пользовательское соглашение", privacy_title: "Политика конфиденциальности", gps_not_supported: "Ваш браузер не поддерживает GPS.", gps_error: "Доступ к GPS запрещен или произошла ошибка.", terms_text: `<p>Используя это приложение, вы полностью соглашаетесь с правилами сервиса "Tulpar Taxi".</p>`, privacy_text: `<p>Мы придаем большое значение безопасности ваших личных данных.</p>`
     },
     en: {
-        page_title: "TULPAR TAXI", drawer_profile: "Profile", drawer_driver_reg: "Driver Registration", drawer_driver_cab: "Driver Cabinet", drawer_lang: "Select Language", drawer_admin: "Admin Panel",
-        menu_terms: "Terms of Use", menu_privacy: "Privacy Policy", pin_pickup: "Pickup location", pin_dest: "Destination",
-        map_address_label: "Address on map >", loading: "Detecting...", active_order_banner: "🚕 You have an active order. Go to tracking →",
-        btn_support: "Support", btn_continue: "Continue", input_from: "📍 Where from?", input_to: "🏁 Where to?",
-        geo_title: "Enable location to use Tulpar Taxi", geo_loc_title: "Device location", geo_loc_sub: "To find nearby cars", geo_acc_title: "Precise location", geo_acc_sub: "To pinpoint your pickup spot", btn_enable_gps: "Enable", btn_manual: "Select manually",
-        car_select_title: "🚘 Choose a vehicle", car_eco: "Economy", car_eco_sub: "For daily rides", car_bus: "Business", car_bus_sub: "Spacious and comfortable", car_bus_plus: "Business+", car_bus_plus_sub: "Premium class vehicle", btn_continue_main: "CONTINUE →", btn_back_map: "← Back to map",
-        pass_title: "👤 Passenger info", btn_edit: "Edit", input_name: "Your name", input_phone: "Phone number", btn_order: "🚕 ORDER NOW", btn_back_car: "← Back to car selection",
-        order_sent: "✅ Order sent!", order_wait: "Waiting for driver assignment...", order_redirect: "⏳ Redirecting to tracking...",
-        reg_title: "🚘 Driver Registration", 
-        reg_optional_note: "Only name and phone are required. Others are optional.",
-        reg_main_info: "👤 Basic info",
-        reg_code_title: "🔐 Access code (optional)",
-        input_code_optional: "Your 6-digit code",
-        reg_code_hint: "Leave empty — system generates a 6-digit code",
-        reg_car_info_optional: "🚗 Car information (optional)",
-        input_name_req: "Your name *", input_phone_req: "Phone number *",
-        input_brand_opt: "Car brand", input_model_opt: "Car model", input_number_opt: "License plate",
-        input_year: "Year",
-        reg_photos_optional: "📸 Photos (optional)",
-        reg_photo_car: "Car photo",
-        reg_id_front: "ID Card (front)",
-        reg_id_back: "ID Card (back)",
-        reg_license: "Driver's license",
-        reg_selfie: "Selfie",
-        btn_send_req: "SEND REQUEST", btn_home: "← Home",
-        sheet_lang_title: "Select Language", passenger_default: "Passenger", terms_title: "Terms of Use", privacy_title: "Privacy Policy",
-        gps_not_supported: "Your browser does not support GPS.", gps_error: "GPS access denied or an error occurred.",
-        terms_text: `<p>By using this application, you fully agree to the rules of the "Tulpar Taxi" service.</p>`,
-        privacy_text: `<p>We attach great importance to the security of your personal data.</p>`
+        page_title: "TULPAR TAXI", drawer_profile: "Profile", drawer_driver_reg: "Driver Registration", drawer_driver_cab: "Driver Cabinet", drawer_lang: "Select Language", drawer_admin: "Admin Panel", menu_terms: "Terms of Use", menu_privacy: "Privacy Policy", pin_pickup: "Pickup location", pin_dest: "Destination", map_address_label: "Address on map >", loading: "Detecting...", active_order_banner: "🚕 You have an active order. Go to tracking →", btn_support: "Support", btn_continue: "Continue", input_from: "📍 Where from?", input_to: "🏁 Where to?", geo_title: "Enable location to use Tulpar Taxi", geo_loc_title: "Device location", geo_loc_sub: "To find nearby cars", geo_acc_title: "Precise location", geo_acc_sub: "To pinpoint your pickup spot", btn_enable_gps: "Enable", btn_manual: "Select manually", car_select_title: "🚘 Choose a vehicle", car_eco: "Economy", car_eco_sub: "For daily rides", car_bus: "Business", car_bus_sub: "Spacious and comfortable", car_bus_plus: "Business+", car_bus_plus_sub: "Premium class vehicle", btn_continue_main: "CONTINUE →", btn_back_map: "← Back to map", pass_title: "👤 Passenger info", btn_edit: "Edit", input_name: "Your name", input_phone: "Phone number", btn_order: "🚕 ORDER NOW", btn_back_car: "← Back to car selection", order_sent: "✅ Order sent!", order_wait: "Waiting for driver assignment...", order_redirect: "⏳ Redirecting to tracking...", reg_title: "🚘 Driver Registration", reg_optional_note: "Only name and phone are required. Others are optional.", reg_main_info: "👤 Basic info", reg_code_title: "🔐 Access code (optional)", input_code_optional: "Your 6-digit code", reg_code_hint: "Leave empty — system generates a 6-digit code", reg_car_info_optional: "🚗 Car information (optional)", input_name_req: "Your name *", input_phone_req: "Phone number *", input_brand_opt: "Car brand", input_model_opt: "Car model", input_number_opt: "License plate", input_year: "Year", reg_photos_optional: "📸 Photos (optional)", reg_photo_car: "Car photo", reg_id_front: "ID Card (front)", reg_id_back: "ID Card (back)", reg_license: "Driver's license", reg_selfie: "Selfie", btn_send_req: "SEND REQUEST", btn_home: "← Home", sheet_lang_title: "Select Language", passenger_default: "Passenger", terms_title: "Terms of Use", privacy_title: "Privacy Policy", gps_not_supported: "Your browser does not support GPS.", gps_error: "GPS access denied or an error occurred.", terms_text: `<p>By using this application, you fully agree to the rules of the "Tulpar Taxi" service.</p>`, privacy_text: `<p>We attach great importance to the security of your personal data.</p>`
     }
 };
 
@@ -729,37 +540,12 @@ function applyLanguage(lang) {
         const key = el.getAttribute('data-i18n-placeholder');
         if (translations[lang] && translations[lang][key]) el.setAttribute('placeholder', translations[lang][key]);
     });
-    const user = JSON.parse(localStorage.getItem('urzhar_user') || 'null');
-    if(user && user.name) {
-        let displayName = user.name;
-        if (user.name === 'Жолаушы' || user.name === 'Пассажир' || user.name === 'Passenger') displayName = translations[lang].passenger_default;
-        const profileBtn = document.getElementById('menuProfileBtn');
-        if (profileBtn) profileBtn.innerHTML = `👤 <b style="color:var(--blue)">${displayName}</b>`;
-    }
-    if(document.getElementById('langSheet').classList.contains('active')) openLangSheet();
 }
 
-function openLangSheet() {
-    document.getElementById('langSheetOverlay').classList.add('active');
-    document.getElementById('langSheet').classList.add('active');
-    const content = document.getElementById('langSheetContent');
-    content.innerHTML = `
-        <div class="lang-sheet-item ${currentLang === 'kk' ? 'selected' : ''}" onclick="selectLang('kk')"><span>🇰🇿 Қазақша</span> <span class="lang-check-icon">✔</span></div>
-        <div class="lang-sheet-item ${currentLang === 'ru' ? 'selected' : ''}" onclick="selectLang('ru')"><span>🇷🇺 Орысша</span> <span class="lang-check-icon">✔</span></div>
-        <div class="lang-sheet-item ${currentLang === 'en' ? 'selected' : ''}" onclick="selectLang('en')"><span>🇬🇧 Ағылшынша</span> <span class="lang-check-icon">✔</span></div>
-    `;
-}
+function openLangSheet() { document.getElementById('langSheetOverlay').classList.add('active'); document.getElementById('langSheet').classList.add('active'); const content = document.getElementById('langSheetContent'); content.innerHTML = `<div class="lang-sheet-item ${currentLang === 'kk' ? 'selected' : ''}" onclick="selectLang('kk')"><span>🇰🇿 Қазақша</span> <span class="lang-check-icon">✔</span></div><div class="lang-sheet-item ${currentLang === 'ru' ? 'selected' : ''}" onclick="selectLang('ru')"><span>🇷🇺 Орысша</span> <span class="lang-check-icon">✔</span></div><div class="lang-sheet-item ${currentLang === 'en' ? 'selected' : ''}" onclick="selectLang('en')"><span>🇬🇧 Ағылшынша</span> <span class="lang-check-icon">✔</span></div>`; }
 function closeLangSheet() { document.getElementById('langSheetOverlay').classList.remove('active'); document.getElementById('langSheet').classList.remove('active'); }
 function selectLang(lang) { applyLanguage(lang); closeLangSheet(); }
-
-function openTextSheet(type) {
-    document.getElementById('textSheetOverlay').classList.add('active');
-    document.getElementById('textSheet').classList.add('active');
-    const titleEl = document.getElementById('textSheetTitle');
-    const contentEl = document.getElementById('textSheetContent');
-    if (type === 'terms') { titleEl.innerText = translations[currentLang].terms_title; contentEl.innerHTML = translations[currentLang].terms_text; }
-    else if (type === 'privacy') { titleEl.innerText = translations[currentLang].privacy_title; contentEl.innerHTML = translations[currentLang].privacy_text; }
-}
+function openTextSheet(type) { document.getElementById('textSheetOverlay').classList.add('active'); document.getElementById('textSheet').classList.add('active'); const titleEl = document.getElementById('textSheetTitle'); const contentEl = document.getElementById('textSheetContent'); if (type === 'terms') { titleEl.innerText = translations[currentLang].terms_title; contentEl.innerHTML = translations[currentLang].terms_text; } else if (type === 'privacy') { titleEl.innerText = translations[currentLang].privacy_title; contentEl.innerHTML = translations[currentLang].privacy_text; } }
 function closeTextSheet() { document.getElementById('textSheetOverlay').classList.remove('active'); document.getElementById('textSheet').classList.remove('active'); }
 
 function hideCenterPin() { document.getElementById('centerPin').classList.remove('show'); }
@@ -839,6 +625,9 @@ function confirmCenterPoint() {
     }
 }
 
+// ==========================================
+// ★★★ БҰЛ ЖЕРДЕ МАРКЕРЛЕР ҚОСЫЛАДЫ ★★★
+// ==========================================
 function setPointFromSearch(type, lat, lon, address) {
     const p = { lat, lon };
     const pinHtml = (icon, color, isStart) => `
@@ -855,7 +644,7 @@ function setPointFromSearch(type, lat, lon, address) {
         startMarker = new mapgl.HtmlMarker(map, {
             coordinates: [p.lon, p.lat],
             html: pinHtml('🚶‍♂️', '#3b82f6', true),
-            anchor: [0.5, 1]
+            anchor: 'bottom'
         });
         if (!endPoint) {
             mapMode = 'destination';
@@ -874,7 +663,7 @@ function setPointFromSearch(type, lat, lon, address) {
         endMarker = new mapgl.HtmlMarker(map, {
             coordinates: [p.lon, p.lat],
             html: pinHtml('🏁', '#101114', false),
-            anchor: [0.5, 1]
+            anchor: 'bottom'
         });
         document.getElementById('centerPin').classList.remove('show');
         mapMode = 'route_ready';
@@ -967,7 +756,7 @@ function updateUserGpsMarker(lat, lng) {
     userGpsMarker = new mapgl.HtmlMarker(map, {
         coordinates: [lng, lat],
         html: `<div style="position:relative; display:flex; align-items:center; justify-content:center; width: 40px; height: 40px;"><div style="position:absolute; width:40px; height:40px; background:rgba(59,130,246,0.3); border-radius:50%; animation:pulse 2s infinite;"></div><div style="background-color:#3b82f6; width:20px; height:20px; border-radius:50%; border:3px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.4); z-index:2;"></div></div>`,
-        anchor: [0.5, 0.5], zIndex: 9999
+        anchor: 'center', zIndex: 9999
     });
 }
 
@@ -1130,7 +919,7 @@ async function getRoute() {
                         <div style="background-color:#101114; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; border:3px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,0.4);">🏁</div>
                     </div>
                 `,
-                anchor: [0.5, 1]
+                anchor: 'bottom'
             });
         }
         return true;
