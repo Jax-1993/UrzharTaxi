@@ -6,6 +6,11 @@
 <title data-i18n="page_title">TULPAR TAXI — Жүргізуші</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<!-- MapLibre GL JS -->
+<link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 :root {
@@ -19,6 +24,8 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 #map { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; background: #e5e7eb; }
+.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right { display: none !important; }
+
 .top-header { position: absolute; top: 15px; left: 15px; right: 15px; z-index: 10; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
 .brand-pill { background: var(--panel-bg); backdrop-filter: blur(10px); padding: 8px 16px; border-radius: 20px; display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); pointer-events: auto; border: 1px solid var(--border); }
 .brand-pill span { color: var(--yellow); }
@@ -179,7 +186,6 @@ button:disabled { opacity: 0.6; }
     <div class="nav-item" onclick="switchTab('chat')" id="nav-chat"><span class="icon">💬</span><span data-i18n="nav_chat">Чат</span><span class="badge" id="chatBadge">0</span></div>
 </div>
 
-<script src="https://mapgl.2gis.com/api/js/v1"></script>
 <script>
 const translations = {
     kk: {
@@ -247,7 +253,6 @@ function applyLanguage(lang) {
     });
 }
 
-const DG_API_KEY = '348a23e4-d087-41b8-9262-f9848e3571e7';
 const CAR_IMAGE_URL = 'https://cdn-icons-png.flaticon.com/512/3202/3202926.png';
 
 let map, driverMarker, pickupMarker, destMarker, routeLine;
@@ -270,7 +275,7 @@ let lastDrawnRouteKey = null;
 
 let globalChatCheck = null;
 
-// ★★★ ЖАҢА: Көлік анимациясы үшін айнымалылар ★★★
+// ★★★ Көлік анимациясы үшін айнымалылар ★★★
 let carAnimationFrame = null;
 let carCurrentLat = null;
 let carCurrentLng = null;
@@ -278,9 +283,6 @@ let carTargetLat = null;
 let carTargetLng = null;
 let carCurrentAngle = 0;
 let carTargetAngle = 0;
-let lastGpsUpdateTime = 0;
-let gpsSpeed = 0; // км/сағ
-// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
 async function checkUnreadChat() {
     try {
@@ -298,7 +300,13 @@ function initMap() {
     const savedLng = localStorage.getItem('driver_last_lng');
     const center = (savedLat && savedLng) ? [Number(savedLng), Number(savedLat)] : [66.9237, 48.0196];
 
-    map = new mapgl.Map('map', { center: center, zoom: 15, key: DG_API_KEY });
+    map = new maplibregl.Map({
+        container: 'map',
+        style: "https://tiles.openfreemap.org/styles/liberty",
+        center: center,
+        zoom: 15,
+        pitch: 45
+    });
     
     currentDriverLat = center[1];
     currentDriverLng = center[0];
@@ -314,7 +322,7 @@ function initMap() {
 function animateCar() {
     if (carCurrentLat === null || carTargetLat === null) return;
     
-    const LAT_STEP = 0.00005; // Шамамен 5-6 метр (әр кадрда)
+    const LAT_STEP = 0.00005;
     const LNG_STEP = 0.00005;
     
     const dLat = carTargetLat - carCurrentLat;
@@ -322,21 +330,17 @@ function animateCar() {
     const distance = Math.sqrt(dLat*dLat + dLng*dLng);
     
     if (distance < 0.00002) {
-        // Жетті, тоқтаймыз
         carCurrentLat = carTargetLat;
         carCurrentLng = carTargetLng;
     } else {
-        // Бірқалыпты жылжытамыз
         carCurrentLat += (dLat / distance) * LAT_STEP;
         carCurrentLng += (dLng / distance) * LNG_STEP;
     }
     
-    // Маркерді жаңартамыз
     if (driverMarker) {
-        driverMarker.setCoordinates([carCurrentLng, carCurrentLat]);
+        driverMarker.setLngLat([carCurrentLng, carCurrentLat]);
     }
     
-    // Бұрышты да бірқалыпты өзгертеміз
     if (carCurrentAngle !== carTargetAngle) {
         let diff = carTargetAngle - carCurrentAngle;
         while (diff > 180) diff -= 360;
@@ -350,38 +354,34 @@ function animateCar() {
     
     carAnimationFrame = requestAnimationFrame(animateCar);
 }
-// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
 function updateDriverMarker(lat, lng) {
     if (!map) return;
     
     if (!driverMarker) {
-        driverMarker = new mapgl.HtmlMarker(map, {
-            coordinates: [lng, lat],
-            html: `<div class="car-marker-wrapper"><img src="${CAR_IMAGE_URL}" class="car-marker-img" id="driver-car-img" /></div>`,
-            anchor: [0.5, 0.5], zIndex: 100
-        });
+        const el = document.createElement('div');
+        el.className = 'car-marker-wrapper';
+        el.innerHTML = `<img src="${CAR_IMAGE_URL}" class="car-marker-img" id="driver-car-img" />`;
+        
+        driverMarker = new maplibregl.Marker({ element: el, anchor: 'center' })
+            .setLngLat([lng, lat])
+            .addTo(map);
         
         carCurrentLat = lat; carCurrentLng = lng;
         carTargetLat = lat; carTargetLng = lng;
         if (!carAnimationFrame) carAnimationFrame = requestAnimationFrame(animateCar);
     } else {
-        // Жаңа мақсатты белгілейміз, анимация өзі жеткізеді
         const oldLat = carTargetLat;
         const oldLng = carTargetLng;
         
         carTargetLat = lat;
         carTargetLng = lng;
         
-        // Бұрышты есептейміз
         if (oldLat !== null && oldLng !== null) {
             const dx = lng - oldLng; 
             const dy = lat - oldLat;
             if (Math.abs(dx) > 0.000001 || Math.abs(dy) > 0.000001) {
-                // ★ МАҢЫЗДЫ: Сурет солтүстікке қарап тұр, сондықтан +90 емес, керісінше
-                // (карта координаттарында Y өсуі — солтүстікке)
                 let newAngle = Math.atan2(dy, dx) * 180 / Math.PI;
-                // Сурет бастапқыда 90 градусқа бұрылған болса, түзетеміз
                 newAngle = newAngle + 90; 
                 carTargetAngle = newAngle;
             }
@@ -390,7 +390,6 @@ function updateDriverMarker(lat, lng) {
     currentDriverLat = lat;
     currentDriverLng = lng;
 }
-// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
 function flyToDriverLocation() {
     const btn = document.getElementById('gpsBtn');
@@ -439,9 +438,9 @@ function updateActivePanelUI(order) {
     const panel = document.getElementById('activeOrderPanel');
     if (!order) {
         panel.classList.remove('show');
-        if (routeLine) routeLine.destroy(); 
-        if (pickupMarker) pickupMarker.destroy(); 
-        if (destMarker) destMarker.destroy();
+        if (routeLine) routeLine.remove(); 
+        if (pickupMarker) pickupMarker.remove(); 
+        if (destMarker) destMarker.remove();
         routeLine = null; pickupMarker = null; destMarker = null;
         lastFittedRouteKey = null;
         lastDrawnRouteKey = null;
@@ -496,25 +495,43 @@ function drawMapRoute(order, toPassenger) {
     const pickupPos = [Number(order.pickup_longitude), Number(order.pickup_latitude)];
     const destPos = [Number(order.destination_longitude), Number(order.destination_latitude)];
     
-    if (pickupMarker) pickupMarker.destroy(); 
-    if (destMarker) destMarker.destroy(); 
-    if (routeLine) routeLine.destroy();
+    if (pickupMarker) pickupMarker.remove(); 
+    if (destMarker) destMarker.remove(); 
+    if (routeLine) routeLine.remove();
 
-    pickupMarker = new mapgl.HtmlMarker(map, { coordinates: pickupPos, html: '<div style="background:#ffcc00;color:#111;padding:4px 8px;border-radius:6px;font-weight:bold;font-size:12px;border:2px solid #fff;">📍</div>', anchor: [0.5, 1] });
-    destMarker = new mapgl.HtmlMarker(map, { coordinates: destPos, html: '<div style="background:#101114;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;font-size:12px;border:2px solid #fff;">🏁</div>', anchor: [0.5, 1] });
+    const pEl = document.createElement('div');
+    pEl.innerHTML = '<div style="background:#ffcc00;color:#111;padding:4px 8px;border-radius:6px;font-weight:bold;font-size:12px;border:2px solid #fff;">📍</div>';
+    pickupMarker = new maplibregl.Marker({ element: pEl, anchor: 'bottom' }).setLngLat(pickupPos).addTo(map);
 
-    let startCoord = toPassenger ? (driverMarker ? driverMarker.getCoordinates() : pickupPos) : pickupPos;
+    const dEl = document.createElement('div');
+    dEl.innerHTML = '<div style="background:#101114;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;font-size:12px;border:2px solid #fff;">🏁</div>';
+    destMarker = new maplibregl.Marker({ element: dEl, anchor: 'bottom' }).setLngLat(destPos).addTo(map);
+
+    let startCoord = toPassenger ? (driverMarker ? driverMarker.getLngLat().toArray() : pickupPos) : pickupPos;
     let endCoord = toPassenger ? pickupPos : destPos;
 
     fetch(`https://router.project-osrm.org/route/v1/driving/${startCoord[0]},${startCoord[1]};${endCoord[0]},${endCoord[1]}?overview=full&geometries=geojson`)
         .then(r => r.json()).then(data => {
             if (data.code === 'Ok' && data.routes.length > 0) {
-                routeLine = new mapgl.Polyline(map, { coordinates: data.routes[0].geometry.coordinates, width: 6, color: '#3b82f6' });
+                const coords = data.routes[0].geometry.coordinates;
+                
+                if (map.getSource('active-route-source')) {
+                    map.getSource('active-route-source').setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } });
+                } else {
+                    map.addSource('active-route-source', {
+                        type: 'geojson',
+                        data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }
+                    });
+                    map.addLayer({
+                        id: 'active-route-line', type: 'line', source: 'active-route-source',
+                        layout: { 'line-cap': 'round', 'line-join': 'round' },
+                        paint: { 'line-color': '#3b82f6', 'line-width': 6 }
+                    });
+                }
                 lastDrawnRouteKey = routeKey;
                 if (lastFittedRouteKey !== routeKey) {
-                    const coords = data.routes[0].geometry.coordinates;
                     const lats = coords.map(c => c[1]); const lngs = coords.map(c => c[0]);
-                    map.fitBounds({ southWest: [Math.min(...lngs), Math.min(...lats)], northEast: [Math.max(...lngs), Math.max(...lats)], padding: { top: 100, bottom: 250, left: 50, right: 50 } });
+                    map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: { top: 100, bottom: 250, left: 50, right: 50 } });
                     lastFittedRouteKey = routeKey;
                 }
             }
@@ -680,7 +697,6 @@ async function logout() {
     window.location.href = "driver-login.html";
 }
 
-// ★★★ ЖАҢА: ҚАТТЫ ДЫБЫС ФУНКЦИЯСЫ ★★★
 function playSound() {
     const audioEl = document.getElementById('alertSound');
     if (audioEl) {
@@ -698,7 +714,6 @@ function playSound() {
     }
 }
 
-// ★★★ ЖАҢА: ЭКРАН ӨШКЕНДЕ ДЕ ЖҰМЫС ІСТЕУ (Wake Lock) ★★★
 let wakeLock = null;
 async function requestWakeLock() {
     try {
@@ -719,7 +734,6 @@ document.addEventListener('visibilitychange', async () => {
         await requestWakeLock();
     }
 });
-// ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
 function toggleAddress() {
     isAddrExpanded = !isAddrExpanded;
@@ -736,7 +750,6 @@ function toggleAddress() {
 document.addEventListener('DOMContentLoaded', () => {
     applyLanguage(currentLang);
     initMap(); 
-    
     requestWakeLock();
     
     setDriverOnline().then(() => {
