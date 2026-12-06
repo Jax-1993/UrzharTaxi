@@ -341,7 +341,7 @@ html, body {
 </div>
 
 <script>
-// ========== TULPAR MAP КЛАСЫ (ТҮЗЕТІЛГЕН) ==========
+// ========== TULPAR MAP КЛАСЫ ==========
 (function () {
   const ml = window.maplibregl;
   if (!ml) { console.error("MapLibre жүктелмеді"); return; }
@@ -503,71 +503,6 @@ html, body {
       this._routeData = null;
     }
 
-    animateDriverAlongRoute(driverId, speedKmh = 40, onUpdate = null, onComplete = null) {
-      if (!this._routeData || !this._routeData.coordinates) return;
-      if (this._animationFrame) cancelAnimationFrame(this._animationFrame);
-      
-      const coordinates = this._routeData.coordinates;
-      const marker = this._markers.get(driverId) || this.addDriverMarker(driverId, coordinates[0]);
-      const speedMs = (speedKmh * 1000) / 3600;
-      
-      let lastTime = performance.now();
-      let currentIndex = 0;
-      let progress = 0;
-
-      const getDistance = (c1, c2) => {
-        const R = 6371e3; const lat1 = c1[1] * Math.PI / 180; const lat2 = c2[1] * Math.PI / 180;
-        const dLat = (c2[1] - c1[1]) * Math.PI / 180; const dLng = (c2[0] - c1[0]) * Math.PI / 180;
-        const a = Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
-        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-      };
-      
-      const interpolate = (c1, c2, t) => [c1[0] + (c2[0] - c1[0]) * t, c1[1] + (c2[1] - c1[1]) * t];
-
-      const animate = (time) => {
-        const deltaTime = (time - lastTime) / 1000; 
-        lastTime = time;
-        if (deltaTime <= 0) { this._animationFrame = requestAnimationFrame(animate); return; }
-        
-        let distanceToMove = speedMs * deltaTime;
-        while (distanceToMove > 0 && currentIndex < coordinates.length - 1) {
-          const currentPoint = coordinates[currentIndex]; const nextPoint = coordinates[currentIndex + 1];
-          const segmentDistance = getDistance(currentPoint, nextPoint); const remainingInSegment = segmentDistance * (1 - progress);
-          if (distanceToMove < remainingInSegment) { progress += distanceToMove / segmentDistance; distanceToMove = 0; }
-          else { distanceToMove -= remainingInSegment; currentIndex++; progress = 0; }
-        }
-        
-        if (currentIndex >= coordinates.length - 1) {
-          const finalCoords = coordinates[coordinates.length - 1];
-          marker.setLngLat(finalCoords);
-          if (onUpdate) onUpdate(finalCoords, 100);
-          if (onComplete) onComplete();
-          this._animationFrame = null; return;
-        }
-        
-        const currentPoint = coordinates[currentIndex]; const nextPoint = coordinates[currentIndex + 1];
-        const currentCoords = interpolate(currentPoint, nextPoint, progress);
-        marker.setLngLat(currentCoords);
-
-        const imgEl = document.getElementById(`driver-car-img-${driverId}`);
-        if (imgEl) {
-            const dx = nextPoint[0] - currentPoint[0];
-            const dy = nextPoint[1] - currentPoint[1];
-            let routeAngle = Math.atan2(dy, dx) * 180 / Math.PI;
-            const mapBearing = this._map.getBearing();
-            const finalAngle = routeAngle - mapBearing + 90; 
-            imgEl.style.transform = `rotate(${finalAngle}deg)`;
-        }
-
-        const totalProgress = ((currentIndex + progress) / (coordinates.length - 1)) * 100;
-        if (onUpdate) onUpdate(currentCoords, totalProgress);
-        this._animationFrame = requestAnimationFrame(animate);
-      };
-      this._animationFrame = requestAnimationFrame(animate);
-    }
-
-    stopAnimation() { if (this._animationFrame) { cancelAnimationFrame(this._animationFrame); this._animationFrame = null; } }
-
     addDriverMarker(driverId, coords) {
       if (this._markers.has(driverId)) return this._markers.get(driverId);
       const carSvg = `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 11L6.5 6.5C6.7 5.9 7.3 5.5 8 5.5H16C16.7 5.5 17.3 5.9 17.5 6.5L19 11" stroke="#1F2937" stroke-width="2" stroke-linecap="round"/><rect x="2" y="11" width="20" height="8" rx="2" fill="#FBBF24" stroke="#1F2937" stroke-width="2"/><circle cx="7" cy="19" r="2" fill="#1F2937"/><circle cx="17" cy="19" r="2" fill="#1F2937"/></svg>`;
@@ -593,21 +528,11 @@ html, body {
       return marker;
     }
 
-    // ★ ТҮЗЕТІЛГЕН: Картадан нүкте басу арқылы мекенжай алу
-    onMapClick(callback) {
-      this._map.on('click', (e) => {
-        const lng = e.lngLat.lng;
-        const lat = e.lngLat.lat;
-        callback(lat, lng);
-      });
-    }
-
     clear() {
       document.querySelectorAll('.maplibregl-marker').forEach(m => m.remove());
       this._markers.clear();
       this._passengerMarkers.clear();
       this.clearRoutes();
-      this.stopAnimation();
     }
   }
 
@@ -616,11 +541,10 @@ html, body {
 })();
 
 
-// ========== НЕГІЗГІ ЛОГИКА (ТҮЗЕТІЛГЕН) ==========
-
-// ★ Маркерлерді басқару үшін қарапайым Marker қолданамыз (mapgl.HtmlMarker орнына)
+// ========== НЕГІЗГІ ЛОГИКА ==========
 let startMarkerObj = null;
 let endMarkerObj = null;
+let priceMarkerObj = null; // ★ Баға маркері үшін
 
 const translations = {
   kk: {
@@ -694,12 +618,12 @@ const translations = {
 };
 
 let currentLang = localStorage.getItem('tulpar_language') || 'kk';
-function applyLanguage(lang) { /* ... */ }
-function openLangSheet() { /* ... */ }
-function closeLangSheet() { /* ... */ }
-function selectLang(lang) { /* ... */ }
-function openTextSheet(type) { /* ... */ }
-function closeTextSheet() { /* ... */ }
+function applyLanguage(lang) {}
+function openLangSheet() {}
+function closeLangSheet() {}
+function selectLang(lang) {}
+function openTextSheet(type) {}
+function closeTextSheet() {}
 function hideCenterPin() {
   document.getElementById('centerPin').classList.remove('show');
 }
@@ -711,7 +635,6 @@ function debounceSearch(type) {
   const box = document.getElementById(`${type}-suggestions`);
   if (query.length < 3) { box.classList.remove('active'); box.innerHTML = ''; return; }
   searchTimeout = setTimeout(async () => {
-    // ★ Nominatim арқылы іздеу (OpenStreetMap)
     try {
       const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&accept-language=kk,ru,en`, {
         headers: { 'User-Agent': 'TulparTaxi/1.0' }
@@ -766,7 +689,6 @@ function setPinColor(color) {
   if (dot) dot.style.background = color;
 }
 
-// ★ ТҮЗЕТІЛГЕН: reverseAddress функциясы қосылды (Nominatim арқылы)
 async function reverseAddress({ lat, lon }) {
   try {
     const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=kk,ru,en`, {
@@ -781,7 +703,6 @@ async function reverseAddress({ lat, lon }) {
   }
 }
 
-// ★ ТҮЗЕТІЛГЕН: confirmCenterPoint — карта ортасындағы нүктені таңдау
 async function confirmCenterPoint() {
   if (!map) return;
   const center = map.getCenter();
@@ -796,16 +717,17 @@ async function confirmCenterPoint() {
   }
 }
 
-// ★ ТҮЗЕТІЛГЕН: setPointFromSearch — MapLibre стандартты Marker қолданады
+// ★ ТҮЗЕТІЛГЕН: Маркер жасау және баға маркерін басқару
 function setPointFromSearch(type, lat, lon, address) {
   const p = { lat, lon };
-  const mapInstance = map.getMap(); // нақты maplibregl.Map
+  const mapInstance = map.getMap();
 
+  // Маркер элементін жасау (Х батырмасы дұрыс істейді)
   const createMarkerEl = (icon, color, isStart) => {
     const el = document.createElement('div');
-    el.style.cssText = 'display:flex; flex-direction:column; align-items:center; transform: translateY(-10px);';
+    el.style.cssText = 'display:flex; flex-direction:column; align-items:center; transform: translateY(-10px); pointer-events: auto;';
     el.innerHTML = `
-      <div onclick="clearPoint('${isStart ? 'A' : 'B'}')" style="background:white; color:#ef4444; border-radius:50%; width:26px; height:26px; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:6px; box-shadow:0 3px 6px rgba(0,0,0,0.4); font-weight:900; font-size:14px;">✕</div>
+      <div onclick="event.stopPropagation(); clearPoint('${isStart ? 'A' : 'B'}')" style="background:white; color:#ef4444; border-radius:50%; width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:6px; box-shadow:0 3px 6px rgba(0,0,0,0.4); font-weight:900; font-size:14px; pointer-events: auto;">✕</div>
       <div style="background-color:${color}; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; border:3px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,0.4);">${icon}</div>
     `;
     return el;
@@ -849,6 +771,187 @@ function setPointFromSearch(type, lat, lon, address) {
   updateButtonState();
 }
 
+// ★ ТҮЗЕТІЛГЕН: Маршрутты сызу және баға шығару
+async function getRoute() {
+  if (!startPoint || !endPoint || !map) return;
+  const result = await map.drawRoute([startPoint.lon, startPoint.lat], [endPoint.lon, endPoint.lat]);
+  if (result) {
+    distanceKm = parseFloat(result.distance);
+    durationMin = result.duration;
+    routeReady = true;
+    calculatePrices();
+    showPriceOnMap(); // ★ Бағаны картаға шығару
+  } else {
+    alert("Маршрут құру мүмкін болмады. Координаталарды тексеріңіз.");
+  }
+}
+
+// ★ ТҮЗЕТІЛГЕН: Бағаны есептеу
+function calculatePrices() {
+  currentPrices = {};
+  for (const [key, cfg] of Object.entries(prices)) {
+    currentPrices[key] = Math.round(cfg.base + distanceKm * cfg.km);
+  }
+  document.getElementById('priceEconomy').textContent = currentPrices.economy + ' ₸';
+  document.getElementById('priceComfort').textContent = currentPrices.comfort + ' ₸';
+  document.getElementById('pricePlus').textContent = currentPrices.plus + ' ₸';
+}
+
+// ★ ЖАҢА: Картада баға көрсету (баратын орынның төбесінде)
+function showPriceOnMap() {
+  if (priceMarkerObj) { priceMarkerObj.remove(); priceMarkerObj = null; }
+  if (!endPoint || !currentPrices[selectedCar]) return;
+  const mapInstance = map.getMap();
+  
+  const el = document.createElement('div');
+  el.style.cssText = 'pointer-events: none;';
+  el.innerHTML = `<div style="background: #101114; color: white; padding: 8px 16px; border-radius: 20px; font-weight: 900; font-size: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); white-space: nowrap; border: 2px solid white; position: relative; transform: translateY(-30px);">${currentPrices[selectedCar]} ₸</div>`;
+  
+  priceMarkerObj = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+    .setLngLat([endPoint.lon, endPoint.lat])
+    .addTo(mapInstance);
+}
+
+function updateButtonState() {
+  const btn = document.getElementById('continueBtn');
+  if (startPoint && endPoint) {
+    btn.style.display = 'flex';
+  } else {
+    btn.style.display = 'none';
+  }
+}
+
+function calculatePriceForCar(car) {
+  if (!distanceKm) return 0;
+  return Math.round(prices[car].base + distanceKm * prices[car].km);
+}
+
+function continueToCars() {
+  if (!startPoint || !endPoint) { alert("Мінетін және баратын жерді таңдаңыз"); return; }
+  if (!routeReady) { getRoute().then(() => showPage('page2')); return; }
+  document.getElementById('routeSummary').innerHTML = `
+    📍 <b>${document.getElementById('from').value}</b><br>
+    🏁 <b>${document.getElementById('to').value}</b><br>
+    📏 ${distanceKm} км · ⏱ ${durationMin} мин
+  `;
+  showPage('page2');
+}
+
+function selectCar(k) {
+  selectedCar = k;
+  document.querySelectorAll('.car').forEach(c => c.classList.remove('selected'));
+  document.getElementById(k).classList.add('selected');
+  showPriceOnMap(); // ★ Көлік таңдалғанда бағаны жаңарту
+}
+
+function continueToDetails() {
+  if (!currentPrices[selectedCar]) { alert("Баға есептелмеді. Қайта көріңіз."); return; }
+  document.getElementById('passengerSummary').innerHTML = `
+    📍 ${document.getElementById('from').value}<br>
+    🏁 ${document.getElementById('to').value}<br>
+    🚘 ${selectedCar === 'economy' ? 'Эконом' : selectedCar === 'comfort' ? 'Бизнес' : 'Бизнес+'}<br>
+    💰 <b>${currentPrices[selectedCar]} ₸</b>
+  `;
+  showPage('page3');
+  checkProfile();
+}
+
+function editPassenger() {
+  document.getElementById('savedPassenger').style.display = 'none';
+  document.getElementById('passengerInputs').style.display = 'block';
+  document.getElementById('name').value = savedName || '';
+  document.getElementById('phone').value = savedPhone || '';
+}
+
+function backToMap() { showPage('page1'); }
+
+async function makeOrder() {
+  if (!startPoint || !endPoint) { alert("Маршрут жоқ"); return; }
+  let name = document.getElementById('name').value.trim();
+  let phone = document.getElementById('phone').value.trim();
+  if (!name && savedName) name = savedName;
+  if (!phone && savedPhone) phone = savedPhone;
+  if (!name || !phone) { alert("Аты-жөні мен телефонды енгізіңіз"); return; }
+  
+  localStorage.setItem('tulpar_passenger_name', name);
+  localStorage.setItem('tulpar_passenger_phone', phone);
+  
+  document.getElementById('finalSummary').innerHTML = `
+    📍 ${document.getElementById('from').value}<br>
+    🏁 ${document.getElementById('to').value}<br>
+    🚘 ${selectedCar === 'economy' ? 'Эконом' : selectedCar === 'comfort' ? 'Бизнес' : 'Бизнес+'}<br>
+    💰 ${currentPrices[selectedCar]} ₸<br>
+    👤 ${name} · ${phone}
+  `;
+  showPage('page4');
+  setTimeout(() => { window.location.href = '/passenger-tracking.html'; }, 3000);
+}
+
+function setupPhotoInput(inputId, previewId) {
+  const input = document.getElementById(inputId);
+  const preview = document.getElementById(previewId);
+  if (!input || !preview) return;
+  input.addEventListener('change', async () => {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = (e) => { preview.src = e.target.result; preview.style.display = 'block'; };
+      reader.readAsDataURL(input.files[0]);
+    }
+  });
+}
+
+async function compressImage(file) {}
+async function registerDriver() {}
+function copyCode(code) {}
+
+// ★ ТҮЗЕТІЛГЕН: clearPoint — барлық маркерлерді, бағаны және маршрутты дұрыс тазалау
+function clearPoint(type) {
+  if (type === 'A') {
+    startPoint = null;
+    document.getElementById('from').value = '';
+    document.getElementById('clearFrom').classList.remove('show');
+    if (startMarkerObj) { startMarkerObj.remove(); startMarkerObj = null; }
+    
+    // Егер А нүктесі жойылса, В нүктесі мен баға да жойылуы керек
+    if (endPoint) {
+      clearPoint('B');
+    } else {
+      mapMode = 'pickup';
+      document.getElementById('centerPin').classList.add('show');
+      document.getElementById('centerPinLabel').innerText = translations[currentLang]?.pin_pickup || "Мінетін жер";
+      document.getElementById('centerPinIcon').textContent = '🚶‍♂️';
+      setPinColor('#3b82f6');
+    }
+  } else if (type === 'B') {
+    endPoint = null;
+    document.getElementById('to').value = '';
+    document.getElementById('clearTo').classList.remove('show');
+    if (endMarkerObj) { endMarkerObj.remove(); endMarkerObj = null; }
+    
+    // Баға маркерін міндетті түрде жою
+    if (priceMarkerObj) { priceMarkerObj.remove(); priceMarkerObj = null; }
+    
+    mapMode = startPoint ? 'destination' : 'pickup';
+    
+    if (startPoint) {
+      document.getElementById('centerPin').classList.add('show');
+      document.getElementById('centerPinLabel').innerText = translations[currentLang]?.pin_dest || "Баратын жер";
+      document.getElementById('centerPinIcon').textContent = '🏁';
+      setPinColor('#101114');
+    } else {
+      document.getElementById('centerPin').classList.add('show');
+      document.getElementById('centerPinLabel').innerText = translations[currentLang]?.pin_pickup || "Мінетін жер";
+      document.getElementById('centerPinIcon').textContent = '🚶‍♂️';
+      setPinColor('#3b82f6');
+    }
+  }
+  
+  if (map) map.clearRoutes();
+  routeReady = false;
+  updateButtonState();
+}
+
+// ★ ТҮЗЕТІЛГЕН: checkProfile
 function checkProfile() {
   if (savedName && savedPhone) {
     document.getElementById('savedPassenger').style.display = 'flex';
@@ -858,7 +961,7 @@ function checkProfile() {
   }
 }
 
-function checkActiveOrder() { /* ... */ }
+function checkActiveOrder() {}
 function goToTracking() { window.location.href = '/passenger-tracking.html'; }
 function toggleMenu() {
   document.getElementById('drawer').classList.toggle('open');
@@ -869,7 +972,7 @@ function closeMenu() {
   document.getElementById('overlay').classList.remove('open');
 }
 function menuGo(id) { closeMenu(); showPage(id); }
-function menuGoProfile() { closeMenu(); /* ... */ }
+function menuGoProfile() { closeMenu(); }
 function goToDriver() { window.location.href = '/driver.html'; }
 function goToAdmin() { window.location.href = '/admin.html'; }
 
@@ -886,7 +989,6 @@ function showPage(id) {
   }
 }
 
-// ★ ТҮЗЕТІЛГЕН: initMap — карта басу оқиғасы қосылды, GPS маркері дұрыс
 function initMap() {
   const savedLat = localStorage.getItem('passenger_last_lat');
   const savedLng = localStorage.getItem('passenger_last_lng');
@@ -896,14 +998,10 @@ function initMap() {
   map = new mapgl.Map('map', { center: initialCoords, zoom: initialZoom });
   map.setPadding({ top: 100, bottom: 200, left: 0, right: 0 });
 
-  // ★ Картаны басу арқылы мекенжай алу
   map.onMapClick(async (lat, lng) => {
-    if (mapMode === 'route_ready') return; // маршрут дайын болса, басуға рұқсат жоқ
+    if (mapMode === 'route_ready') return;
     const addr = await reverseAddress({ lat, lon: lng });
-    // Орталық пинді жаңарту
     document.getElementById('currentAddressText').textContent = addr.split(',')[0];
-    // Егер қолданушы картаны басса, сол нүктені мінетін жер етіп таңдауға болады
-    // Бірақ бізде already confirmCenterPoint бар, сондықтан тек мекенжайды көрсетеміз
   });
 
   map.on('moveend', () => {
@@ -921,7 +1019,6 @@ function initMap() {
   if (savedLat && savedLng) updateUserGpsMarker(Number(savedLat), Number(savedLng));
 }
 
-// ★ ТҮЗЕТІЛГЕН: updateUserGpsMarker — MapLibre Marker қолданады
 function updateUserGpsMarker(lat, lng) {
   if (!map) return;
   if (userGpsMarker) {
@@ -999,145 +1096,7 @@ function enableGPS() {
 }
 function closeGeoModal() { document.getElementById('geoModal').classList.remove('show'); }
 
-function clearPoint(type) {
-  if (type === 'A') {
-    startPoint = null;
-    document.getElementById('from').value = '';
-    document.getElementById('clearFrom').classList.remove('show');
-    if (startMarkerObj) { startMarkerObj.remove(); startMarkerObj = null; }
-    mapMode = 'pickup';
-    document.getElementById('centerPin').classList.add('show');
-    document.getElementById('centerPinLabel').innerText = translations[currentLang]?.pin_pickup || "Мінетін жер";
-    document.getElementById('centerPinIcon').textContent = '🚶‍♂️';
-    setPinColor('#3b82f6');
-  } else if (type === 'B') {
-    endPoint = null;
-    document.getElementById('to').value = '';
-    document.getElementById('clearTo').classList.remove('show');
-    if (endMarkerObj) { endMarkerObj.remove(); endMarkerObj = null; }
-    mapMode = startPoint ? 'destination' : 'pickup';
-    if (startPoint) {
-      document.getElementById('centerPin').classList.add('show');
-      document.getElementById('centerPinLabel').innerText = translations[currentLang]?.pin_dest || "Баратын жер";
-      document.getElementById('centerPinIcon').textContent = '🏁';
-      setPinColor('#101114');
-    }
-  }
-  if (map) map.clearRoutes();
-  routeReady = false;
-  updateButtonState();
-}
-
-function updateButtonState() {
-  const btn = document.getElementById('continueBtn');
-  if (startPoint && endPoint) {
-    btn.style.display = 'flex';
-  } else {
-    btn.style.display = 'none';
-  }
-}
-
-async function getRoute() {
-  if (!startPoint || !endPoint || !map) return;
-  const result = await map.drawRoute([startPoint.lon, startPoint.lat], [endPoint.lon, endPoint.lat]);
-  if (result) {
-    distanceKm = parseFloat(result.distance);
-    durationMin = result.duration;
-    routeReady = true;
-    calculatePrices();
-  }
-}
-
-function calculatePrices() {
-  currentPrices = {};
-  for (const [key, cfg] of Object.entries(prices)) {
-    currentPrices[key] = Math.round(cfg.base + distanceKm * cfg.km);
-  }
-  document.getElementById('priceEconomy').textContent = currentPrices.economy + ' ₸';
-  document.getElementById('priceComfort').textContent = currentPrices.comfort + ' ₸';
-  document.getElementById('pricePlus').textContent = currentPrices.plus + ' ₸';
-}
-
-function continueToCars() {
-  if (!startPoint || !endPoint) { alert("Мінетін және баратын жерді таңдаңыз"); return; }
-  if (!routeReady) { getRoute().then(() => showPage('page2')); return; }
-  document.getElementById('routeSummary').innerHTML = `
-    📍 <b>${document.getElementById('from').value}</b><br>
-    🏁 <b>${document.getElementById('to').value}</b><br>
-    📏 ${distanceKm} км · ⏱ ${durationMin} мин
-  `;
-  showPage('page2');
-}
-
-function selectCar(k) {
-  selectedCar = k;
-  document.querySelectorAll('.car').forEach(c => c.classList.remove('selected'));
-  document.getElementById(k).classList.add('selected');
-}
-
-function continueToDetails() {
-  if (!currentPrices[selectedCar]) { alert("Баға есептелмеді. Қайта көріңіз."); return; }
-  document.getElementById('passengerSummary').innerHTML = `
-    📍 ${document.getElementById('from').value}<br>
-    🏁 ${document.getElementById('to').value}<br>
-    🚘 ${selectedCar === 'economy' ? 'Эконом' : selectedCar === 'comfort' ? 'Бизнес' : 'Бизнес+'}<br>
-    💰 <b>${currentPrices[selectedCar]} ₸</b>
-  `;
-  showPage('page3');
-  checkProfile();
-}
-
-function editPassenger() {
-  document.getElementById('savedPassenger').style.display = 'none';
-  document.getElementById('passengerInputs').style.display = 'block';
-  document.getElementById('name').value = savedName || '';
-  document.getElementById('phone').value = savedPhone || '';
-}
-
-function backToMap() { showPage('page1'); }
-
-async function makeOrder() {
-  if (!startPoint || !endPoint) { alert("Маршрут жоқ"); return; }
-  let name = document.getElementById('name').value.trim();
-  let phone = document.getElementById('phone').value.trim();
-  if (!name && savedName) name = savedName;
-  if (!phone && savedPhone) phone = savedPhone;
-  if (!name || !phone) { alert("Аты-жөні мен телефонды енгізіңіз"); return; }
-  
-  localStorage.setItem('tulpar_passenger_name', name);
-  localStorage.setItem('tulpar_passenger_phone', phone);
-  
-  document.getElementById('finalSummary').innerHTML = `
-    📍 ${document.getElementById('from').value}<br>
-    🏁 ${document.getElementById('to').value}<br>
-    🚘 ${selectedCar === 'economy' ? 'Эконом' : selectedCar === 'comfort' ? 'Бизнес' : 'Бизнес+'}<br>
-    💰 ${currentPrices[selectedCar]} ₸<br>
-    👤 ${name} · ${phone}
-  `;
-  showPage('page4');
-  setTimeout(() => { window.location.href = '/passenger-tracking.html'; }, 3000);
-}
-
-function setupPhotoInput(inputId, previewId) {
-  const input = document.getElementById(inputId);
-  const preview = document.getElementById(previewId);
-  if (!input || !preview) return;
-  input.addEventListener('change', async () => {
-    if (input.files && input.files[0]) {
-      const reader = new FileReader();
-      reader.onload = (e) => { preview.src = e.target.result; preview.style.display = 'block'; };
-      reader.readAsDataURL(input.files[0]);
-    }
-  });
-}
-
-async function compressImage(file) { /* ... */ }
-async function registerDriver() { /* ... */ }
-function copyCode(code) { /* ... */ }
-
-// ★ ТҮЗЕТІЛГЕН: DOMContentLoaded — барлық функциялар анықталғаннан кейін шақырылады
 document.addEventListener('DOMContentLoaded', () => {
-  // Фото превьюлерін баптау
   setupPhotoInput('carPhoto', 'carPhotoPreview');
   setupPhotoInput('idCardFront', 'idCardFrontPreview');
   setupPhotoInput('idCardBack', 'idCardBackPreview');
