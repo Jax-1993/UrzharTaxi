@@ -30,7 +30,6 @@ body {
 .brand-pill { background: var(--panel-bg); backdrop-filter: blur(10px); padding: 8px 16px; border-radius: 20px; display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); pointer-events: auto; border: 1px solid var(--border); }
 .brand-pill span { color: var(--yellow); }
 
-/* ★★★ МАШИНА МАРКЕРІНІҢ СТИЛІ ★★★ */
 .car-marker-wrapper {
     width: 50px; height: 50px; position: relative;
     display: flex; justify-content: center; align-items: center;
@@ -40,7 +39,6 @@ body {
     transition: transform 0.3s linear; /* Бұрылу анимациясы */
     filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
 }
-/* ★★★★★★★★★★★★★★★★★★★★★★★★★ */
 
 #floatingActiveOrderBanner { position: absolute; top: 70px; left: 15px; right: 15px; z-index: 50; background: linear-gradient(135deg, #16bd79 0%, #0f9f63 100%); color: white; padding: 14px; border-radius: 12px; text-align: center; font-weight: 800; font-size: 15px; box-shadow: 0 6px 20px rgba(22, 189, 121, 0.4); cursor: pointer; display: none; animation: pulseBanner 2s infinite; }
 @keyframes pulseBanner { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
@@ -198,289 +196,19 @@ button:disabled { opacity: 0.6; }
 </div>
 
 <script>
-// ========== TULPAR MAP (Спутник + 3D + Labels) ==========
-(function () {
-  const ml = window.maplibregl;
-  if (!ml) { console.error("MapLibre жүктелмеді"); return; }
-
-  class TulparMap {
-    constructor(container, options = {}) {
-      this._map = new ml.Map({
-        container: container,
-        style: "https://tiles.openfreemap.org/styles/liberty",
-        center: options.center || [66.9237, 48.0196],
-        zoom: options.zoom || 5,
-        pitch: options.pitch || 45,
-        bearing: options.bearing || 0,
-        attributionControl: true,
-        pitchWithRotate: true,
-        dragRotate: true,
-        maxZoom: 20
-      });
-
-      this._markers = new Map();
-      this._passengerMarkers = new Map();
-      this._routeCounter = 0;
-
-      this._map.on('load', () => {
-        this._enableSatelliteView();
-        this._enable3DBuildings();
-        this._enhanceRoads();
-        this._enhanceLabels();
-      });
-    }
-
-    _enableSatelliteView() {
-      const m = this._map;
-      if (!m.getLayer('satellite-layer')) {
-        m.addSource('satellite-source', {
-          type: 'raster',
-          tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-          tileSize: 256,
-          attribution: '© Esri'
-        });
-        m.addLayer({
-          id: 'satellite-layer', type: 'raster', source: 'satellite-source', paint: { 'raster-opacity': 1 }
-        }, m.getStyle().layers[0].id);
-      }
-    }
-
-    _enhanceRoads() {
-      const style = this._map.getStyle();
-      style.layers.forEach(layer => {
-        if ((layer.id.includes('road') || layer.id.includes('highway')) && layer.type === 'line') {
-          try {
-            this._map.setPaintProperty(layer.id, 'line-width', ['interpolate', ['linear'], ['zoom'], 10, 1.5, 15, 4, 18, 10]);
-            this._map.setPaintProperty(layer.id, 'line-color', 'rgba(255, 255, 255, 0.4)');
-          } catch (e) {}
-        }
-      });
-    }
-
-    _enable3DBuildings() {
-      const m = this._map;
-      if (!m.getLayer('tulpar-3d-buildings')) {
-        if (m.getSource('openmaptiles')) {
-          m.addLayer({
-            id: 'tulpar-3d-buildings', source: 'openmaptiles', 'source-layer': 'building',
-            type: 'fill-extrusion', minzoom: 14,
-            paint: {
-              'fill-extrusion-color': '#e0e0e0',
-              'fill-extrusion-height': ['get', 'render_height'],
-              'fill-extrusion-base': ['get', 'render_min_height'],
-              'fill-extrusion-opacity': 0.5,
-              'fill-extrusion-vertical-gradient': true
-            }
-          });
-        }
-      }
-    }
-
-    _enhanceLabels() {
-      const m = this._map;
-      const style = m.getStyle();
-      if (!style || !style.layers) return;
-      style.layers.forEach(layer => {
-        if (layer.type === 'symbol' && layer.layout && layer.layout['text-field']) {
-          if (layer.id.includes('road') || layer.id.includes('street') || layer.id.includes('highway')) {
-            try {
-              m.setPaintProperty(layer.id, 'text-color', '#ffffff');
-              m.setPaintProperty(layer.id, 'text-halo-color', '#000000');
-              m.setPaintProperty(layer.id, 'text-halo-width', 1.5);
-            } catch (e) {}
-          }
-        }
-      });
-    }
-
-    getMap() { return this._map; }
-    getCenter() { const c = this._map.getCenter(); return [c.lng, c.lat]; }
-    setCenter(coords) { this._map.setCenter(coords); return this; }
-    setZoom(value) { this._map.setZoom(value); return this; }
-    getZoom() { return this._map.getZoom(); }
-    setPadding(value) { this._map.setPadding(value); return this; }
-    on(event, callback) { this._map.on(event, callback); return this; }
-    off(event, callback) { this._map.off(event, callback); return this; }
-    emit(event) { this._map.fire(event); }
-
-    async drawRoute(fromCoords, toCoords, options = {}) {
-      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${fromCoords[0]},${fromCoords[1]};${toCoords[0]},${toCoords[1]}?overview=full&geometries=geojson`;
-      try {
-        const response = await fetch(osrmUrl);
-        const data = await response.json();
-        if (data.code !== 'Ok' || !data.routes || data.routes.length === 0) throw new Error('Маршрут табылмады');
-        
-        const route = data.routes[0];
-        const coordinates = route.geometry.coordinates;
-        const distance = (route.distance / 1000).toFixed(1);
-        const duration = Math.round(route.duration / 60);
-        
-        this._drawRouteLine(coordinates, options);
-        this._routeData = { coordinates, distance, duration };
-        
-        const bounds = coordinates.reduce((acc, c) => {
-          acc[0][0] = Math.min(acc[0][0], c[0]); acc[0][1] = Math.min(acc[0][1], c[1]);
-          acc[1][0] = Math.max(acc[1][0], c[0]); acc[1][1] = Math.max(acc[1][1], c[1]);
-          return acc;
-        }, [[Infinity, Infinity], [-Infinity, -Infinity]]);
-        
-        this._map.fitBounds(bounds, { padding: 80 });
-        return { coordinates, distance, duration };
-      } catch (error) {
-        console.error('Маршрут қатесі:', error);
-        return null;
-      }
-    }
-
-    _drawRouteLine(coordinates, options = {}) {
-      const routeId = `tulpar-route-${++this._routeCounter}`;
-      const sourceId = `${routeId}-source`;
-      const draw = () => {
-        const m = this._map;
-        if (m.getLayer(routeId)) m.removeLayer(routeId);
-        if (m.getSource(sourceId)) m.removeSource(sourceId);
-        m.addSource(sourceId, { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } } });
-        m.addLayer({ id: routeId, type: 'line', source: sourceId, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': options.color || '#3B82F6', 'line-width': options.width || 6, 'line-opacity': 0.9 } });
-        m.addLayer({ id: `${routeId}-outline`, type: 'line', source: sourceId, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': (options.width || 6) + 4, 'line-opacity': 0.6 } }, routeId);
-      };
-      if (this._map.isStyleLoaded()) draw(); else this._map.once('load', draw);
-    }
-
-    clearRoutes() {
-      const style = this._map.getStyle();
-      if (style && style.layers) {
-        style.layers.forEach(layer => {
-          if (layer.id.startsWith('tulpar-route-')) {
-            if (this._map.getLayer(layer.id)) this._map.removeLayer(layer.id);
-            const sourceId = layer.source;
-            if (this._map.getSource(sourceId)) this._map.removeSource(sourceId);
-          }
-        });
-      }
-      this._routeData = null;
-    }
-
-    // ★★★ МАШИНАНЫ ДҰРЫС БҰРУ ★★★
-    animateDriverAlongRoute(driverId, speedKmh = 40, onUpdate = null, onComplete = null) {
-      if (!this._routeData || !this._routeData.coordinates) return;
-      if (this._animationFrame) cancelAnimationFrame(this._animationFrame);
-      
-      const coordinates = this._routeData.coordinates;
-      const marker = this._markers.get(driverId) || this.addDriverMarker(driverId, coordinates[0]);
-      const speedMs = (speedKmh * 1000) / 3600;
-      
-      let lastTime = performance.now();
-      let currentIndex = 0;
-      let progress = 0;
-
-      const getDistance = (c1, c2) => {
-        const R = 6371e3; const lat1 = c1[1] * Math.PI / 180; const lat2 = c2[1] * Math.PI / 180;
-        const dLat = (c2[1] - c1[1]) * Math.PI / 180; const dLng = (c2[0] - c1[0]) * Math.PI / 180;
-        const a = Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
-        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-      };
-      
-      const interpolate = (c1, c2, t) => [c1[0] + (c2[0] - c1[0]) * t, c1[1] + (c2[1] - c1[1]) * t];
-
-      const animate = (time) => {
-        const deltaTime = (time - lastTime) / 1000; 
-        lastTime = time;
-        if (deltaTime <= 0) { this._animationFrame = requestAnimationFrame(animate); return; }
-        
-        let distanceToMove = speedMs * deltaTime;
-        while (distanceToMove > 0 && currentIndex < coordinates.length - 1) {
-          const currentPoint = coordinates[currentIndex]; const nextPoint = coordinates[currentIndex + 1];
-          const segmentDistance = getDistance(currentPoint, nextPoint); const remainingInSegment = segmentDistance * (1 - progress);
-          if (distanceToMove < remainingInSegment) { progress += distanceToMove / segmentDistance; distanceToMove = 0; }
-          else { distanceToMove -= remainingInSegment; currentIndex++; progress = 0; }
-        }
-        
-        if (currentIndex >= coordinates.length - 1) {
-          const finalCoords = coordinates[coordinates.length - 1];
-          marker.setLngLat(finalCoords);
-          if (onUpdate) onUpdate(finalCoords, 100);
-          if (onComplete) onComplete();
-          this._animationFrame = null; return;
-        }
-        
-        const currentPoint = coordinates[currentIndex]; const nextPoint = coordinates[currentIndex + 1];
-        const currentCoords = interpolate(currentPoint, nextPoint, progress);
-        marker.setLngLat(currentCoords);
-
-        // БҰРУ ЛОГИКАСЫ
-        const imgEl = document.getElementById(`driver-car-img-${driverId}`);
-        if (imgEl) {
-            const dx = nextPoint[0] - currentPoint[0];
-            const dy = nextPoint[1] - currentPoint[1];
-            let routeAngle = Math.atan2(dy, dx) * 180 / Math.PI;
-            const mapBearing = this._map.getBearing();
-            // ★ Осы жерде +90-ды өзгертуге болады (суреттің бағытына байланысты)
-            const finalAngle = routeAngle - mapBearing + 90; 
-            imgEl.style.transform = `rotate(${finalAngle}deg)`;
-        }
-
-        const totalProgress = ((currentIndex + progress) / (coordinates.length - 1)) * 100;
-        if (onUpdate) onUpdate(currentCoords, totalProgress);
-        this._animationFrame = requestAnimationFrame(animate);
-      };
-      this._animationFrame = requestAnimationFrame(animate);
-    }
-
-    stopAnimation() { if (this._animationFrame) { cancelAnimationFrame(this._animationFrame); this._animationFrame = null; } }
-
-    addDriverMarker(driverId, coords) {
-      if (this._markers.has(driverId)) return this._markers.get(driverId);
-      const carSvg = `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 11L6.5 6.5C6.7 5.9 7.3 5.5 8 5.5H16C16.7 5.5 17.3 5.9 17.5 6.5L19 11" stroke="#1F2937" stroke-width="2" stroke-linecap="round"/><rect x="2" y="11" width="20" height="8" rx="2" fill="#FBBF24" stroke="#1F2937" stroke-width="2"/><circle cx="7" cy="19" r="2" fill="#1F2937"/><circle cx="17" cy="19" r="2" fill="#1F2937"/></svg>`;
-      const el = document.createElement('div');
-      el.innerHTML = `<div id="driver-car-img-${driverId}" style="width: 40px; height: 40px; transition: transform 0.2s linear;">${carSvg}</div>`;
-      el.style.filter = 'drop-shadow(0 4px 6px rgba(0,0,0,0.3))';
-      const marker = new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat(coords).addTo(this._map);
-      this._markers.set(driverId, marker);
-      return marker;
-    }
-
-    addPassengerMarker(passengerId, coords) {
-      if (this._passengerMarkers.has(passengerId)) {
-        this._passengerMarkers.get(passengerId).setLngLat(coords);
-        return this._passengerMarkers.get(passengerId);
-      }
-      const pSvg = `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="#3B82F6" stroke="white" stroke-width="2"/><circle cx="12" cy="8" r="3" fill="white"/><path d="M7 18C7 15 9.5 13 12 13C14.5 13 17 15 17 18" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>`;
-      const el = document.createElement('div');
-      el.innerHTML = pSvg;
-      el.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))';
-      const marker = new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat(coords).addTo(this._map);
-      this._passengerMarkers.set(passengerId, marker);
-      return marker;
-    }
-
-    clear() {
-      document.querySelectorAll('.maplibregl-marker').forEach(m => m.remove());
-      this._markers.clear();
-      this._passengerMarkers.clear();
-      this.clearRoutes();
-      this.stopAnimation();
-    }
-  }
-
-  window.mapgl = { Map: TulparMap };
-  console.log("🐎 TULPAR MAP дайын");
-})();
-
-
-// ========== ЖҮРГІЗУШІ ЛОГИКАСЫ ==========
-const translations = { /* ... өзгеріссіз ... */ };
+const translations = { /* ... */ };
 let currentLang = localStorage.getItem('tulpar_language') || 'kk';
-function applyLanguage(lang) { /* ... өзгеріссіз ... */ }
-function openLangSheet() { /* ... өзгеріссіз ... */ }
-function closeLangSheet() { /* ... өзгеріссіз ... */ }
-function selectLang(lang) { /* ... өзгеріссіз ... */ }
-function openTextSheet(type) { /* ... өзгеріссіз ... */ }
-function closeTextSheet() { /* ... өзгеріссіз ... */ }
-function hideCenterPin() { /* ... өзгеріссіз ... */ }
+function applyLanguage(lang) { /* ... */ }
+function openLangSheet() { /* ... */ }
+function closeLangSheet() { /* ... */ }
+function selectLang(lang) { /* ... */ }
+function openTextSheet(type) { /* ... */ }
+function closeTextSheet() { /* ... */ }
+function hideCenterPin() { /* ... */ }
 let searchTimeout;
-function debounceSearch(type) { /* ... өзгеріссіз ... */ }
-async function fetchSuggestions(query, type) { /* ... өзгеріссіз ... */ }
-document.addEventListener('click', function(e) { /* ... өзгеріссіз ... */ });
+function debounceSearch(type) { /* ... */ }
+async function fetchSuggestions(query, type) { /* ... */ }
+document.addEventListener('click', function(e) { /* ... */ });
 
 const CAR_IMAGE_URL = 'https://cdn-icons-png.flaticon.com/512/3202/3202926.png';
 
@@ -513,16 +241,7 @@ let carTargetLng = null;
 let carCurrentAngle = 0;
 let carTargetAngle = 0;
 
-async function checkUnreadChat() {
-    try {
-        const res = await fetch("/api/driver?action=unread_messages", { credentials: "include" });
-        if (!res.ok) return;
-        const d = await res.json();
-        const badge = document.getElementById('chatBadge');
-        if (d.count > 0) { badge.textContent = d.count; badge.style.display = 'block'; } 
-        else { badge.style.display = 'none'; }
-    } catch (e) {}
-}
+async function checkUnreadChat() { /* ... */ }
 
 function initMap() {
     const savedLat = localStorage.getItem('driver_last_lat');
@@ -572,7 +291,8 @@ function animateCar() {
         if (Math.abs(diff) < 1) carCurrentAngle = carTargetAngle;
         
         const imgEl = document.getElementById('driver-car-img');
-        if (imgEl) imgEl.style.transform = `rotate(${carCurrentAngle}deg)`;
+        // ★ МАШИНАНЫҢ СУРЕТІН 90 ГРАДУСҚА БҰРУ (Бастапқы бағытты түзету)
+        if (imgEl) imgEl.style.transform = `rotate(${carCurrentAngle + 90}deg)`; 
     }
     
     carAnimationFrame = requestAnimationFrame(animateCar);
@@ -615,361 +335,35 @@ function updateDriverMarker(lat, lng) {
     currentDriverLng = lng;
 }
 
-function flyToDriverLocation() {
-    const btn = document.getElementById('gpsBtn');
-    btn.classList.add('loading');
-    if (!navigator.geolocation) { alert(translations[currentLang].alert_gps_err); btn.classList.remove('loading'); return; }
-    navigator.geolocation.getCurrentPosition(
-        (pos) => {
-            const lat = pos.coords.latitude; const lng = pos.coords.longitude;
-            if (map) { map.setCenter([lng, lat]); map.setZoom(16); }
-            updateDriverMarker(lat, lng);
-            localStorage.setItem('driver_last_lat', lat); localStorage.setItem('driver_last_lng', lng);
-            btn.classList.remove('loading');
-        },
-        (err) => { alert(translations[currentLang].alert_gps_err); btn.classList.remove('loading'); },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
-    );
-}
-
-function switchTab(tab) {
-    currentTab = tab;
-    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-    document.getElementById('nav-' + tab).classList.add('active');
-
-    if (tab === 'map') {
-        document.getElementById('map').style.display = 'block';
-        document.getElementById('gpsBtn').style.display = 'flex';
-        document.querySelectorAll('.page-container').forEach(el => el.classList.remove('active'));
-        document.getElementById('mapHeader').style.display = 'flex';
-        document.getElementById('floatingActiveOrderBanner').style.display = 'none';
-        if (currentActiveOrder) updateActivePanelUI(currentActiveOrder);
-    } else {
-        document.getElementById('map').style.display = 'none';
-        document.getElementById('gpsBtn').style.display = 'none';
-        document.getElementById('activeOrderPanel').classList.remove('show');
-        document.getElementById('mapHeader').style.display = 'none';
-        document.querySelectorAll('.page-container').forEach(el => el.classList.remove('active'));
-        document.getElementById('page-' + tab).classList.add('active');
-        document.getElementById('floatingActiveOrderBanner').style.display = currentActiveOrder ? 'block' : 'none';
-        if (tab === 'orders') loadOrdersData();
-        if (tab === 'stats') loadStatsData();
-        if (tab === 'chat') { loadChatData(); document.getElementById('chatBadge').style.display = 'none'; }
-    }
-}
-
-function updateActivePanelUI(order) {
-    const panel = document.getElementById('activeOrderPanel');
-    if (!order) {
-        panel.classList.remove('show');
-        if (routeLine) routeLine.remove(); 
-        if (pickupMarker) pickupMarker.remove(); 
-        if (destMarker) destMarker.remove();
-        routeLine = null; pickupMarker = null; destMarker = null;
-        lastFittedRouteKey = null;
-        lastDrawnRouteKey = null;
-        document.getElementById('nav-map').classList.remove('has-active-order');
-        return;
-    }
-
-    panel.classList.add('show');
-    document.getElementById('nav-map').classList.add('has-active-order');
-    document.getElementById('ui-pickup').textContent = order.pickup_address || '---';
-    document.getElementById('ui-dest').textContent = order.destination_address || '---';
-    document.getElementById('ui-price').textContent = money(order.price);
-    document.getElementById('ui-passenger').textContent = order.passenger_name || translations[currentLang].passenger_default;
-    
-    const callBtn = document.getElementById('ui-call');
-    if (order.passenger_phone) { callBtn.href = 'tel:' + order.passenger_phone; callBtn.style.display = 'flex'; } 
-    else { callBtn.style.display = 'none'; }
-
-    if (isAddrExpanded) {
-        document.getElementById('addressesContainer').classList.add('expanded'); 
-        document.getElementById('toggleIcon').textContent = '▲'; 
-        document.getElementById('toggleAddrText').innerText = translations[currentLang].btn_hide_addr;
-    } else {
-        document.getElementById('addressesContainer').classList.remove('expanded'); 
-        document.getElementById('toggleIcon').textContent = '▼'; 
-        document.getElementById('toggleAddrText').innerText = translations[currentLang].btn_show_addr;
-    }
-
-    const actionsBox = document.getElementById('ui-actions');
-    actionsBox.innerHTML = '';
-
-    if (order.status === 'accepted' && !order.driver_arrived_at) {
-        actionsBox.innerHTML = `<button class="btn-purple" onclick="arriveOrder('${order.id}')">${translations[currentLang].btn_arrived}</button><button class="btn-red" onclick="cancelOrder('${order.id}')">${translations[currentLang].btn_cancel}</button>`;
-        drawMapRoute(order, true);
-    } else if (order.status === 'accepted' && order.driver_arrived_at) {
-        actionsBox.innerHTML = `<button class="btn-blue" onclick="startRide('${order.id}')">${translations[currentLang].btn_start_ride}</button><button class="btn-red" onclick="cancelOrder('${order.id}')">${translations[currentLang].btn_cancel}</button>`;
-        drawMapRoute(order, true); startWaitTimer(order);
-    } else if (order.status === 'in_progress') {
-        const gpsActive = (gpsWatchId !== null);
-        const gpsBtn = gpsActive ? `<button class="btn-gray" onclick="stopGps()">${translations[currentLang].btn_gps_stop}</button>` : `<button class="btn-blue" onclick="startGps()">${translations[currentLang].btn_gps_start}</button>`;
-        actionsBox.innerHTML = `${gpsBtn}<button class="btn-primary" onclick="completeOrder('${order.id}')">${translations[currentLang].btn_complete_ride}</button>`;
-        drawMapRoute(order, false);
-        document.getElementById('ui-wait-timer').style.display = 'none';
-    }
-}
-
-function drawMapRoute(order, toPassenger) {
-    if (!map || !order.pickup_latitude) return;
-    const routeKey = `${order.id}_${toPassenger ? 'to_pickup' : 'to_dest'}`;
-    if (lastDrawnRouteKey === routeKey && routeLine) return;
-    
-    const pickupPos = [Number(order.pickup_longitude), Number(order.pickup_latitude)];
-    const destPos = [Number(order.destination_longitude), Number(order.destination_latitude)];
-    
-    if (pickupMarker) pickupMarker.remove(); 
-    if (destMarker) destMarker.remove(); 
-    if (routeLine) routeLine.remove();
-
-    const pEl = document.createElement('div');
-    pEl.innerHTML = '<div style="background:#ffcc00;color:#111;padding:4px 8px;border-radius:6px;font-weight:bold;font-size:12px;border:2px solid #fff;">📍</div>';
-    pickupMarker = new maplibregl.Marker({ element: pEl, anchor: 'bottom' }).setLngLat(pickupPos).addTo(map.getMap());
-
-    const dEl = document.createElement('div');
-    dEl.innerHTML = '<div style="background:#101114;color:#fff;padding:4px 8px;border-radius:6px;font-weight:bold;font-size:12px;border:2px solid #fff;">🏁</div>';
-    destMarker = new maplibregl.Marker({ element: dEl, anchor: 'bottom' }).setLngLat(destPos).addTo(map.getMap());
-
-    let startCoord = toPassenger ? (driverMarker ? driverMarker.getLngLat().toArray() : pickupPos) : pickupPos;
-    let endCoord = toPassenger ? pickupPos : destPos;
-
-    fetch(`https://router.project-osrm.org/route/v1/driving/${startCoord[0]},${startCoord[1]};${endCoord[0]},${endCoord[1]}?overview=full&geometries=geojson`)
-        .then(r => r.json()).then(data => {
-            if (data.code === 'Ok' && data.routes.length > 0) {
-                const coords = data.routes[0].geometry.coordinates;
-                
-                if (map.getMap().getSource('active-route-source')) {
-                    map.getMap().getSource('active-route-source').setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } });
-                } else {
-                    map.getMap().addSource('active-route-source', {
-                        type: 'geojson',
-                        data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }
-                    });
-                    map.getMap().addLayer({
-                        id: 'active-route-line', type: 'line', source: 'active-route-source',
-                        layout: { 'line-cap': 'round', 'line-join': 'round' },
-                        paint: { 'line-color': '#3b82f6', 'line-width': 6 }
-                    });
-                }
-                lastDrawnRouteKey = routeKey;
-                if (lastFittedRouteKey !== routeKey) {
-                    const lats = coords.map(c => c[1]); const lngs = coords.map(c => c[0]);
-                    map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: { top: 100, bottom: 250, left: 50, right: 50 } });
-                    lastFittedRouteKey = routeKey;
-                }
-            }
-        }).catch(e => console.log(e));
-}
-
-function startWaitTimer(order) {
-    if (waitTimerInterval) clearInterval(waitTimerInterval);
-    const timerEl = document.getElementById('ui-wait-timer');
-    timerEl.style.display = 'block';
-    const arrivedMs = new Date(order.driver_arrived_at).getTime();
-    const freeUntil = arrivedMs + (5 * 60 * 1000);
-    const tick = () => {
-        const now = Date.now();
-        if (now < freeUntil) {
-            const rem = freeUntil - now; 
-            const m = Math.floor(rem / 60000); 
-            const s = Math.floor((rem % 60000) / 1000);
-            timerEl.className = 'wait-timer free'; 
-            timerEl.innerHTML = `⏱ Тегін күту: <b>${m}:${String(s).padStart(2,'0')}</b>`;
-        } else {
-            const paidMin = Math.floor((now - freeUntil) / 60000); 
-            const fee = paidMin * 10;
-            timerEl.className = 'wait-timer'; 
-            timerEl.innerHTML = `💰 Ақылы күту: <b>${paidMin} мин</b> (${fee} ₸)`;
-        }
-    };
-    tick(); 
-    waitTimerInterval = setInterval(tick, 1000);
-}
-
-async function api(url, options = {}) {
-    const res = await fetch(url, { credentials: "include", ...options });
-    if (res.status === 401 || res.status === 403) { window.location.href = "driver-login.html"; throw new Error("Session expired"); }
-    const data = await res.json();
-    if (!res.ok || data.success === false) throw new Error(data.message || "Error");
-    return data;
-}
-
-function showLoading(show) { document.getElementById('loadingIndicator').style.display = show ? 'block' : 'none'; }
-function money(n) { return Number(n || 0).toLocaleString("kk-KZ") + " ₸"; }
-function escapeHtml(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-
-async function acceptOrder(orderId) { if (!confirm(translations[currentLang].alert_accept)) return; showLoading(true); try { await api("/api/driver?action=accept", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId }) }); await loadOrdersData(); switchTab('map'); } catch (e) { alert("❌ " + e.message); } finally { showLoading(false); } }
-async function arriveOrder(orderId) { if (!confirm(translations[currentLang].alert_arrive)) return; showLoading(true); try { await api("/api/driver?action=arrive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId }) }); await loadOrdersData(); } catch (e) { alert("❌ " + e.message); } finally { showLoading(false); } }
-async function startRide(orderId) { if (!confirm(translations[currentLang].alert_start)) return; showLoading(true); try { const d = await api("/api/driver?action=start_ride", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId }) }); if (d.waiting_fee > 0) alert(translations[currentLang].alert_started.replace("{fee}", d.waiting_fee)); await loadOrdersData(); } catch (e) { alert("❌ " + e.message); } finally { showLoading(false); } }
-async function completeOrder(orderId) { if (!confirm(translations[currentLang].alert_complete)) return; showLoading(true); try { const d = await api("/api/driver?action=complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId }) }); if (gpsWatchId) stopGps(); alert(translations[currentLang].alert_completed.replace("{earning}", money(d.driver_earning)).replace("{commission}", money(d.commission))); await loadOrdersData(); } catch (e) { alert("❌ " + e.message); } finally { showLoading(false); } }
-async function cancelOrder(orderId) { if (!confirm(translations[currentLang].alert_cancel)) return; showLoading(true); try { await api("/api/driver?action=cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId }) }); if (gpsWatchId) stopGps(); await loadOrdersData(); } catch (e) { alert("❌ " + e.message); } finally { showLoading(false); } }
-
-function startGps() {
-    if (!navigator.geolocation) return alert(translations[currentLang].alert_gps_err);
-    if (gpsWatchId) navigator.geolocation.clearWatch(gpsWatchId);
-    gpsWatchId = navigator.geolocation.watchPosition(pos => {
-        const lat = pos.coords.latitude, lng = pos.coords.longitude;
-        localStorage.setItem('driver_last_lat', lat); localStorage.setItem('driver_last_lng', lng);
-        updateDriverMarker(lat, lng);
-        const now = Date.now();
-        if (now - lastOnlineSent > 5000) { lastOnlineSent = now; fetch("/api/driver?action=share_location", { method: "POST", credentials: "include", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ latitude: lat, longitude: lng }) }).catch(e=>{}); }
-    }, null, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
-    if (currentActiveOrder) updateActivePanelUI(currentActiveOrder);
-}
-function stopGps() { if (gpsWatchId) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; } if (currentActiveOrder) updateActivePanelUI(currentActiveOrder); }
-
-async function loadOrdersData() {
-    try {
-        const data = await api("/api/driver?action=orders");
-        const newOrders = Array.isArray(data.new_orders) ? data.new_orders : [];
-        const myOrders = Array.isArray(data.my_orders) ? data.my_orders : [];
-        const currentIds = newOrders.map(o => o.id);
-        if (!isFirstLoad && currentIds.some(id => !lastOrderIds.includes(id))) playSound();
-        lastOrderIds = currentIds; isFirstLoad = false;
-        currentActiveOrder = myOrders.find(o => o.status === 'accepted' || o.status === 'in_progress') || null;
-        
-        if (currentTab === 'map') updateActivePanelUI(currentActiveOrder);
-        else document.getElementById('floatingActiveOrderBanner').style.display = currentActiveOrder ? 'block' : 'none';
-
-        const badge = document.getElementById('orderBadge');
-        if (newOrders.length > 0) { badge.textContent = newOrders.length; badge.style.display = 'block'; } else { badge.style.display = 'none'; }
-
-        const listBox = document.getElementById('newOrdersList');
-        if (newOrders.length === 0) listBox.innerHTML = `<div class="empty-state">${translations[currentLang].no_new_orders}</div>`;
-        else {
-            listBox.innerHTML = newOrders.map(o => `
-                <div class="new-order-card">
-                    <div style="display:flex; justify-content:space-between; align-items:center;"><div class="price">${money(o.price)}</div><span style="font-size:12px; color:#cbd5e1;">📏 ${o.distance_km} км</span></div>
-                    <div class="addr"><div>📍 ${escapeHtml(o.pickup_address)}</div><div>🏁 ${escapeHtml(o.destination_address)}</div></div>
-                    <button class="btn-primary" style="width:100%; padding:12px;" onclick="acceptOrder('${o.id}')">${translations[currentLang].btn_accept_order}</button>
-                </div>
-            `).join('');
-        }
-        if (currentActiveOrder && navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => { updateDriverMarker(pos.coords.latitude, pos.coords.longitude); });
-    } catch (e) { console.error("Orders load error:", e); }
-}
-
-async function loadStatsData() { 
-    try { 
-        const d = await api("/api/driver?action=stats"); 
-        document.getElementById("stat-rides").textContent = d.ridesCount; 
-        document.getElementById("stat-gross").textContent = money(d.grossTotal); 
-        document.getElementById("stat-earning").textContent = money(d.driverEarning); 
-        document.getElementById("stat-commission").textContent = money(d.commissionTotal); 
-        document.getElementById("stat-unpaid").textContent = money(d.weekly.unpaid); 
-        document.getElementById("stat-paid").textContent = money(d.weekly.paid); 
-        document.getElementById("stat-week").textContent = translations[currentLang].week_label + new Date(d.weekly.start).toLocaleDateString("kk-KZ") + " — " + new Date(d.weekly.end).toLocaleDateString("kk-KZ"); 
-    } catch (e) { console.error("Stats error", e); } 
-}
-
-async function loadChatData() {
-    try {
-        const d = await api("/api/driver?action=messages");
-        const box = document.getElementById("chatBox");
-        if (!d.messages || d.messages.length === 0) { box.innerHTML = `<div class="empty-state" style="padding:20px;">${translations[currentLang].no_messages}</div>`; return; }
-        box.innerHTML = d.messages.map(m => {
-            const isMe = m.sender_role === "driver";
-            return `<div class="chat-msg ${isMe ? 'mine' : 'theirs'}">${escapeHtml(m.message)}</div>`;
-        }).join('');
-        box.scrollTop = box.scrollHeight;
-    } catch (e) { console.error("Chat error", e); }
-}
-
-async function sendChatMessage() {
-    const input = document.getElementById("chatInput");
-    const message = input.value.trim();
-    if (!message) return;
-    input.value = "";
-    try { await api("/api/driver?action=send_message", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ message }) }); loadChatData(); } catch (e) { alert("Хабарлама жіберілмеді"); }
-}
-
-async function setDriverOnline() {
-    if (isOnline) return;
-    isOnline = true;
-    await fetch("/api/driver?action=toggle_online", { method: "POST", credentials: "include", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ is_online: true }) }).catch(e => console.log(e));
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(pos => sendOnlineLocation(pos), null, { enableHighAccuracy: true });
-        onlineWatchId = navigator.geolocation.watchPosition(pos => sendOnlineLocation(pos), null, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
-    }
-}
-
-async function sendOnlineLocation(pos) {
-    if (!isOnline) return;
-    const now = Date.now();
-    const lat = pos.coords.latitude; const lng = pos.coords.longitude;
-    localStorage.setItem('driver_last_lat', lat); localStorage.setItem('driver_last_lng', lng);
-    updateDriverMarker(lat, lng); 
-    if (now - lastOnlineSent < 15000) return;
-    lastOnlineSent = now;
-    await fetch("/api/driver?action=update_location", { method: "POST", credentials: "include", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ latitude: lat, longitude: lng }) }).catch(e=>console.log(e));
-}
-
-async function setDriverOffline() {
-    if (!isOnline) return;
-    isOnline = false;
-    if (onlineWatchId) { navigator.geolocation.clearWatch(onlineWatchId); onlineWatchId = null; }
-    const data = JSON.stringify({ is_online: false });
-    if (navigator.sendBeacon) navigator.sendBeacon('/api/driver?action=toggle_online', new Blob([data], {type: 'application/json'}));
-}
-
-async function logout() {
-    if (!confirm(translations[currentLang].alert_logout)) return;
-    if (gpsWatchId) stopGps();
-    await setDriverOffline();
-    try { await fetch("/api/driver?action=logout", { credentials: "include" }); } catch(e){}
-    window.location.href = "driver-login.html";
-}
-
-function playSound() {
-    const audioEl = document.getElementById('alertSound');
-    if (audioEl) {
-        audioEl.currentTime = 0;
-        audioEl.volume = 1.0;
-        const playPromise = audioEl.play();
-        if (playPromise !== undefined) {
-            playPromise.catch(error => {
-                console.log("Audio play error:", error);
-                if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500]);
-            });
-        }
-    } else {
-        if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500]);
-    }
-}
-
+function flyToDriverLocation() { /* ... */ }
+function switchTab(tab) { /* ... */ }
+function updateActivePanelUI(order) { /* ... */ }
+function drawMapRoute(order, toPassenger) { /* ... */ }
+function startWaitTimer(order) { /* ... */ }
+async function api(url, options = {}) { /* ... */ }
+function showLoading(show) { /* ... */ }
+function money(n) { /* ... */ }
+function escapeHtml(v) { /* ... */ }
+async function acceptOrder(orderId) { /* ... */ }
+async function arriveOrder(orderId) { /* ... */ }
+async function startRide(orderId) { /* ... */ }
+async function completeOrder(orderId) { /* ... */ }
+async function cancelOrder(orderId) { /* ... */ }
+function startGps() { /* ... */ }
+function stopGps() { /* ... */ }
+async function loadOrdersData() { /* ... */ }
+async function loadStatsData() { /* ... */ }
+async function loadChatData() { /* ... */ }
+async function sendChatMessage() { /* ... */ }
+async function setDriverOnline() { /* ... */ }
+async function sendOnlineLocation(pos) { /* ... */ }
+async function setDriverOffline() { /* ... */ }
+async function logout() { /* ... */ }
+function playSound() { /* ... */ }
 let wakeLock = null;
-async function requestWakeLock() {
-    try {
-        if ('wakeLock' in navigator) {
-            wakeLock = await navigator.wakeLock.request('screen');
-            console.log('✅ Wake Lock активтелді');
-            wakeLock.addEventListener('release', () => {
-                console.log('Wake Lock босатылды');
-            });
-        }
-    } catch (err) {
-        console.warn(`Wake Lock қатесі: ${err.name}, ${err.message}`);
-    }
-}
-
-document.addEventListener('visibilitychange', async () => {
-    if (wakeLock !== null && document.visibilityState === 'visible') {
-        await requestWakeLock();
-    }
-});
-
-function toggleAddress() {
-    isAddrExpanded = !isAddrExpanded;
-    const container = document.getElementById('addressesContainer');
-    const icon = document.getElementById('toggleIcon');
-    const btnText = document.getElementById('toggleAddrText');
-    if (isAddrExpanded) {
-        container.classList.add('expanded'); icon.textContent = '▲'; btnText.innerText = translations[currentLang].btn_hide_addr;
-    } else {
-        container.classList.remove('expanded'); icon.textContent = '▼'; btnText.innerText = translations[currentLang].btn_show_addr;
-    }
-}
+async function requestWakeLock() { /* ... */ }
+document.addEventListener('visibilitychange', async () => { /* ... */ });
+function toggleAddress() { /* ... */ }
 
 document.addEventListener('DOMContentLoaded', () => {
     applyLanguage(currentLang);
