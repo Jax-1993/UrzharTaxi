@@ -4,68 +4,39 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>ҮРЖАР TAXI — Бақылау</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-<!-- MapLibre GL JS -->
 <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
 <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
-
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; padding: 0; background: #101522; color: #fff; font-family: 'Inter', sans-serif; height: 100dvh; overflow: hidden; }
-
 #map { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
 .maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right { display: none !important; }
-
-.floating-panel {
-    position: absolute; left: 15px; right: 15px; z-index: 10;
-    background: rgba(28, 37, 54, 0.95); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    border-radius: 16px; border: 1px solid #2e3a52; box-shadow: 0 8px 25px rgba(0,0,0,0.5); padding: 15px;
-}
-
+.floating-panel { position: absolute; left: 15px; right: 15px; z-index: 10; background: rgba(28, 37, 54, 0.95); backdrop-filter: blur(10px); border-radius: 16px; border: 1px solid #2e3a52; box-shadow: 0 8px 25px rgba(0,0,0,0.5); padding: 15px; }
 .top-panel { top: 20px; }
 .top-panel h2 { margin: 0 0 10px; font-size: 16px; color: #ffcc00; text-align: center; }
 .status { padding: 12px; background: #243045; border-radius: 9px; line-height: 1.5; font-weight: 600; text-align: center; font-size: 15px; }
 .status.searching { color: #ffcc00; }
 .status.accepted { color: #19d995; }
 .status.in_progress { color: #60a5fa; }
-
 .bottom-panel { bottom: 20px; padding-bottom: 25px; }
-
-.wait-timer-box {
-  background: linear-gradient(135deg, #1a3d30 0%, #1d493d 100%);
-  border: 2px solid #16bd79; border-radius: 14px; padding: 15px; margin-bottom: 15px; text-align: center; display: none;
-}
+.wait-timer-box { background: linear-gradient(135deg, #1a3d30 0%, #1d493d 100%); border: 2px solid #16bd79; border-radius: 14px; padding: 15px; margin-bottom: 15px; text-align: center; display: none; }
 .wait-timer-box.paid { background: linear-gradient(135deg, #2a1a1a 0%, #3a1f1f 100%); border-color: #e54848; animation: pulse 1.5s infinite; }
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
 .wait-title { font-size: 14px; font-weight: 800; margin-bottom: 5px; }
 .wait-timer { font-size: 32px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; margin: 5px 0; }
 .wait-desc { font-size: 12px; color: #cbd5e1; line-height: 1.4; }
 .wait-fee-text { font-size: 18px; font-weight: 800; color: #ffcc00; margin-top: 8px; display: none; }
-
-.wait-fee-badge {
-  background: linear-gradient(135deg, #3a2800 0%, #4a3300 100%);
-  border: 2px solid #ffcc00; border-radius: 12px; padding: 12px; margin-bottom: 15px; text-align: center; display: none;
-}
+.wait-fee-badge { background: linear-gradient(135deg, #3a2800 0%, #4a3300 100%); border: 2px solid #ffcc00; border-radius: 12px; padding: 12px; margin-bottom: 15px; text-align: center; display: none; }
 .wait-fee-badge .title { font-size: 13px; color: #ffcc00; margin-bottom: 4px; font-weight: 700; }
 .wait-fee-badge .amount { font-size: 24px; font-weight: 900; color: #fff; }
 .wait-fee-badge .note { font-size: 11px; color: #94a3b8; margin-top: 4px; }
-
 button { width: 100%; border: 0; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; margin-top: 10px; transition: opacity 0.2s; }
 button:active { opacity: 0.8; }
 .btn-cancel { background: #e54848; color: white; margin-top: 0; }
 .btn-home { background: #2d3a52; color: white; }
-
-.rating-modal-overlay {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0.85); display: none;
-  justify-content: center; align-items: center; z-index: 9999; backdrop-filter: blur(5px);
-}
-.rating-modal {
-  background: #1c2536; padding: 25px 20px; border-radius: 20px; width: 90%; max-width: 400px;
-  text-align: center; border: 1px solid #2e3a52; box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: slideUp 0.3s ease-out;
-}
+.rating-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.85); display: none; justify-content: center; align-items: center; z-index: 9999; backdrop-filter: blur(5px); }
+.rating-modal { background: #1c2536; padding: 25px 20px; border-radius: 20px; width: 90%; max-width: 400px; text-align: center; border: 1px solid #2e3a52; box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: slideUp 0.3s ease-out; }
 @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 .rating-modal h3 { margin: 0 0 8px; color: #fff; font-size: 22px; font-weight: 800; }
 .rating-modal p { color:#c5cede; font-size:14px; margin-bottom:20px; }
@@ -76,17 +47,8 @@ button:active { opacity: 0.8; }
 .rating-review:focus { border-color: #ffd400; }
 .btn-submit-rating { background: #ffd400; color: #111; font-weight: 900; }
 .btn-submit-rating:disabled { background: #4a5568; color: #94a3b8; cursor: not-allowed; }
-
-/* Көлік Маркерінің стилі */
-.car-marker-wrapper {
-    width: 46px; height: 46px; position: relative;
-    display: flex; justify-content: center; align-items: center;
-}
-.car-marker-img {
-    width: 100%; height: 100%; object-fit: contain;
-    transition: transform 0.3s linear;
-    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
-}
+.car-marker-wrapper { width: 46px; height: 46px; position: relative; display: flex; justify-content: center; align-items: center; }
+.car-marker-img { width: 100%; height: 100%; object-fit: contain; transition: transform 0.3s linear; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); }
 </style>
 </head>
 <body>
@@ -105,13 +67,11 @@ button:active { opacity: 0.8; }
     <div class="wait-desc" id="waitDesc">5 минут тегін күту уақыты.</div>
     <div class="wait-fee-text" id="waitFeeText">Күту ақысы: 0 ₸</div>
   </div>
-
   <div id="waitFeeBadge" class="wait-fee-badge">
     <div class="title">💰 Күту ақысы</div>
     <div class="amount" id="waitFeeAmount">0 ₸</div>
     <div class="note" id="waitFeeNote">Сапар құнына қосылды</div>
   </div>
-
   <button class="btn-cancel" id="btnCancelOrder" onclick="cancelOrder()">❌ САПАРДАН БАС ТАРТУ</button>
   <button class="btn-home" onclick="window.location.href='/index.html'">🏠 Басты бетке</button>
 </div>
@@ -136,335 +96,152 @@ button:active { opacity: 0.8; }
 const orderId = localStorage.getItem("urzhar_taxi_order_id");
 const token = localStorage.getItem("urzhar_taxi_tracking_token");
 
-let map;
-let driverMarker = null;
-let pickupMarker = null;
-let destinationMarker = null;
-
-let routeToPickupLine = null;  
-let routeToDestLine = null;    
-
-let pollTimer;
-let waitInterval = null;
-let arrivedTime = null;
-let notificationPlayed = false;
-let rideStartedAnnounced = false;
-let selectedRating = 0;
-let currentOrderStatus = "searching";
-let orderCoords = { pickup: null, destination: null };
-
-// Анимация үшін айнымалылар
-let currentDriverPos = null;
-let targetDriverPos = null;
-let animationFrame = null;
-let lastRouteFetchTime = 0;
+let map, driverMarker = null, pickupMarker = null, destinationMarker = null;
+let routeToPickupLine = null, routeToDestLine = null;
+let pollTimer, waitInterval = null, arrivedTime = null, notificationPlayed = false, rideStartedAnnounced = false;
+let selectedRating = 0, currentOrderStatus = "searching", orderCoords = { pickup: null, destination: null };
+let currentDriverPos = null, targetDriverPos = null, animationFrame = null, lastRouteFetchTime = 0;
 
 const CAR_IMAGE_URL = 'https://cdn-icons-png.flaticon.com/512/3202/3202926.png'; 
 
-function notifyArrival() {
-  if (notificationPlayed) return;
-  notificationPlayed = true;
-  try {
-    if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 500]);
-  } catch (e) {}
-}
-
-function speakRideStarted() {
-  if (rideStartedAnnounced) return;
-  rideStartedAnnounced = true;
-  try {
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const text = "Сапар басталды."; 
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'kk-KZ'; utterance.rate = 0.9; utterance.pitch = 1; utterance.volume = 1;
-      window.speechSynthesis.speak(utterance);
-    }
-  } catch (e) {}
-}
+function notifyArrival() { if (!notificationPlayed) { notificationPlayed = true; try { if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 500]); } catch (e) {} } }
+function speakRideStarted() { if (!rideStartedAnnounced) { rideStartedAnnounced = true; try { if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]); if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance("Сапар басталды."); u.lang = 'kk-KZ'; window.speechSynthesis.speak(u); } } catch (e) {} } }
 
 function initMap() {
   const savedLat = localStorage.getItem('passenger_last_lat');
   const savedLng = localStorage.getItem('passenger_last_lng');
   const initialCoords = (savedLat && savedLng) ? [Number(savedLng), Number(savedLat)] : [66.9237, 48.0196];
-  const initialZoom = (savedLat && savedLng) ? 15 : 12;
-
-  map = new maplibregl.Map({
-      container: 'map',
-      style: "https://tiles.openfreemap.org/styles/liberty",
-      center: initialCoords,
-      zoom: initialZoom,
-      pitch: 45
-  });
+  map = new maplibregl.Map({ container: 'map', style: "https://tiles.openfreemap.org/styles/liberty", center: initialCoords, zoom: 15, pitch: 45 });
 }
 
 async function checkStatus() {
-  if (!orderId || !token) {
-    document.getElementById("status").textContent = "Тапсырыс табылмады. Басты бетке оралыңыз.";
-    document.getElementById("btnCancelOrder").style.display = "none";
-    return;
-  }
-  
+  if (!orderId || !token) { document.getElementById("status").textContent = "Тапсырыс табылмады."; document.getElementById("btnCancelOrder").style.display = "none"; return; }
   try {
-    const r = await fetch("/api/passenger?action=status", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, trackingToken: token })
-    });
+    const r = await fetch("/api/passenger?action=status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId, trackingToken: token }) });
     const d = await r.json();
     if (!d.success) return;
 
     currentOrderStatus = d.order.status;
-    const st = document.getElementById("status");
-    const timerBox = document.getElementById("waitTimerBox");
-    const feeBadge = document.getElementById("waitFeeBadge");
+    const st = document.getElementById("status"), timerBox = document.getElementById("waitTimerBox"), feeBadge = document.getElementById("waitFeeBadge");
 
-    // Маркерлерді құру (егер координаталар болса және әлі құрылмаған болса)
     if (d.order.pickup_latitude && !orderCoords.pickup) {
       orderCoords.pickup = [Number(d.order.pickup_longitude), Number(d.order.pickup_latitude)];
-      const el = document.createElement('div');
-      el.innerHTML = '<div style="font-size:32px;filter:drop-shadow(0 3px 3px rgba(0,0,0,0.5))">📍</div>';
+      const el = document.createElement('div'); el.innerHTML = '<div style="font-size:32px;filter:drop-shadow(0 3px 3px rgba(0,0,0,0.5))">📍</div>';
       pickupMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(orderCoords.pickup).addTo(map);
     }
     if (d.order.destination_latitude && !orderCoords.destination) {
       orderCoords.destination = [Number(d.order.destination_longitude), Number(d.order.destination_latitude)];
-      const el = document.createElement('div');
-      el.innerHTML = '<div style="font-size:32px;filter:drop-shadow(0 3px 3px rgba(0,0,0,0.5))">🏁</div>';
+      const el = document.createElement('div'); el.innerHTML = '<div style="font-size:32px;filter:drop-shadow(0 3px 3px rgba(0,0,0,0.5))">🏁</div>';
       destinationMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(orderCoords.destination).addTo(map);
     }
 
-    if (d.order.driver_arrived_at && !arrivedTime && d.order.status === 'accepted') {
-      arrivedTime = new Date(d.order.driver_arrived_at).getTime();
-      startWaitTimer(d.order);
-      notifyArrival();
-    }
+    if (d.order.driver_arrived_at && !arrivedTime && d.order.status === 'accepted') { arrivedTime = new Date(d.order.driver_arrived_at).getTime(); startWaitTimer(d.order); notifyArrival(); }
 
-    if (d.order.status === "searching") {
-      st.className = "status searching";
-      st.innerHTML = "🔍 Жүргізуші ізделуде...";
-      timerBox.style.display = "none";
-      feeBadge.style.display = "none";
-      clearAllRoutes();
-      
-    } else if (d.order.status === "accepted") {
-      st.className = "status accepted";
-      if (d.order.driver_arrived_at) {
-        st.innerHTML = "🚕 Жүргізуші келді! Күтудеміз...";
-        timerBox.style.display = "block";
-      } else {
-        st.innerHTML = "✅ Жүргізуші тағайындалды! Келе жатыр...";
-        timerBox.style.display = "none";
-      }
-      loadLocation(); 
-      
-    } else if (d.order.status === "in_progress") {
-      st.className = "status in_progress";
-      st.innerHTML = "🚕 Сапар басталды!";
-      speakRideStarted();
-      timerBox.style.display = "none";
-      if (waitInterval) clearInterval(waitInterval);
-      
-      const wf = Number(d.order.waiting_fee || 0);
-      const wm = Number(d.order.waiting_minutes || 0);
-      if (wf > 0) {
-        feeBadge.style.display = "block";
-        document.getElementById("waitFeeAmount").textContent = `${wf} ₸`;
-        document.getElementById("waitFeeNote").textContent = `(${wm} мин ақылы күту — сапар құнына қосылды)`;
-      }
-      loadLocation(); 
-      
-    } else if (d.order.status === "completed") {
-      st.className = "status accepted";
-      const wf = Number(d.order.waiting_fee || 0);
-      st.innerHTML = "🏁 Сапар аяқталды. Рахмет!";
-      if (wf > 0) {
-        st.innerHTML += `<br><span style="color:#ffcc00;font-size:13px;margin-top:6px;display:inline-block">💰 Күту ақысы: ${wf} ₸ қосылды</span>`;
-      }
-      
-      document.getElementById("bottomPanel").style.display = "none";
-      timerBox.style.display = "none";
-      if (waitInterval) clearInterval(waitInterval);
-      clearInterval(pollTimer);
-      clearAllRoutes();
-
-      if (!d.order.rating && localStorage.getItem('rated_' + orderId) !== 'true') {
-        document.getElementById("ratingModal").style.display = "flex";
-      } else {
-          localStorage.removeItem("urzhar_taxi_order_id");
-          localStorage.removeItem("urzhar_taxi_tracking_token");
-      }
-      
+    if (d.order.status === "searching") { st.className = "status searching"; st.innerHTML = "🔍 Жүргізуші ізделуде..."; timerBox.style.display = "none"; feeBadge.style.display = "none"; clearAllRoutes(); }
+    else if (d.order.status === "accepted") { st.className = "status accepted"; st.innerHTML = d.order.driver_arrived_at ? "🚕 Жүргізуші келді! Күтудеміз..." : "✅ Жүргізуші тағайындалды! Келе жатыр..."; timerBox.style.display = d.order.driver_arrived_at ? "block" : "none"; loadLocation(); }
+    else if (d.order.status === "in_progress") { st.className = "status in_progress"; st.innerHTML = "🚕 Сапар басталды!"; speakRideStarted(); timerBox.style.display = "none"; if (waitInterval) clearInterval(waitInterval); const wf = Number(d.order.waiting_fee || 0); if (wf > 0) { feeBadge.style.display = "block"; document.getElementById("waitFeeAmount").textContent = `${wf} ₸`; } loadLocation(); }
+    else if (d.order.status === "completed") {
+      st.className = "status accepted"; st.innerHTML = "🏁 Сапар аяқталды. Рахмет!";
+      document.getElementById("bottomPanel").style.display = "none"; timerBox.style.display = "none"; if (waitInterval) clearInterval(waitInterval); clearInterval(pollTimer); clearAllRoutes();
+      if (!d.order.rating && localStorage.getItem('rated_' + orderId) !== 'true') { document.getElementById("ratingModal").style.display = "flex"; }
+      else { localStorage.removeItem("urzhar_taxi_order_id"); localStorage.removeItem("urzhar_taxi_tracking_token"); }
     } else if (d.order.status === "cancelled") {
-      st.className = "status searching";
-      st.innerHTML = "❌ Тапсырыс тоқтатылды";
-      document.getElementById("bottomPanel").style.display = "none";
-      timerBox.style.display = "none";
-      if (waitInterval) clearInterval(waitInterval);
-      clearInterval(pollTimer);
-      clearAllRoutes();
-      
-      localStorage.removeItem("urzhar_taxi_order_id");
-      localStorage.removeItem("urzhar_taxi_tracking_token");
+      st.className = "status searching"; st.innerHTML = "❌ Тапсырыс тоқтатылды";
+      document.getElementById("bottomPanel").style.display = "none"; timerBox.style.display = "none"; if (waitInterval) clearInterval(waitInterval); clearInterval(pollTimer); clearAllRoutes();
+      localStorage.removeItem("urzhar_taxi_order_id"); localStorage.removeItem("urzhar_taxi_tracking_token");
     }
-  } catch (e) { console.error("Status API қатесі:", e); }
+  } catch (e) { console.error(e); }
 }
 
 async function loadLocation() {
   try {
-    const r = await fetch("/api/passenger?action=location", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, trackingToken: token })
-    });
+    const r = await fetch("/api/passenger?action=location", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId, trackingToken: token }) });
     const d = await r.json();
-    
     if (!d.success || !d.driverLocation) return;
-
-    const newLat = Number(d.driverLocation.latitude);
-    const newLng = Number(d.driverLocation.longitude);
-    targetDriverPos = [newLng, newLat];
-
+    targetDriverPos = [Number(d.driverLocation.longitude), Number(d.driverLocation.latitude)];
     if (!driverMarker) {
-      // 3D Көлік Маркерін жасау
-      const el = document.createElement('div');
-      el.className = 'car-marker-wrapper';
-      el.innerHTML = `<img src="${CAR_IMAGE_URL}" class="car-marker-img" id="car-marker-img" />`;
-      
-      driverMarker = new maplibregl.Marker({ element: el, anchor: 'center' })
-        .setLngLat(targetDriverPos)
-        .addTo(map);
-      
+      const el = document.createElement('div'); el.className = 'car-marker-wrapper'; el.innerHTML = `<img src="${CAR_IMAGE_URL}" class="car-marker-img" id="car-marker-img" />`;
+      driverMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(targetDriverPos).addTo(map);
       currentDriverPos = targetDriverPos;
     }
-
-    // Егер такси қозғалыста болса, нақты жолды салып, анимация жасаймыз
-    if (currentOrderStatus === 'accepted' || currentOrderStatus === 'in_progress') {
-        updateRoutesAndAnimate(targetDriverPos);
-    }
-
-  } catch (e) { console.error("Location API қатесі:", e); }
+    if (currentOrderStatus === 'accepted' || currentOrderStatus === 'in_progress') { updateRoutesAndAnimate(targetDriverPos); }
+  } catch (e) { console.error(e); }
 }
 
-// --- Тегіс анимация және нақты жолмен жүру логикасы ---
 async function updateRoutesAndAnimate(driverPos) {
-    // 1. Жолаушыдан баратын жерге дейінгі көк сызық
     if (orderCoords.pickup && orderCoords.destination && !routeToDestLine) {
         const coords = await fetchOSRMRoute(orderCoords.pickup, orderCoords.destination);
         if (coords) {
-            map.addSource('route-dest-source', {
-                type: 'geojson',
-                data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }
-            });
-            map.addLayer({
-                id: 'route-dest-line', type: 'line', source: 'route-dest-source',
-                layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: { 'line-color': '#3b82f6', 'line-width': 6 }
-            });
+            map.addSource('route-dest-source', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } } });
+            map.addLayer({ id: 'route-dest-line', type: 'line', source: 'route-dest-source', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#3b82f6', 'line-width': 6 } });
             routeToDestLine = true; 
         }
     }
-
-    // 2. Таксиден мінетін жерге дейінгі сұрғылт сызық және Анимация
     if (currentOrderStatus === 'accepted' && driverPos && orderCoords.pickup) {
         const now = Date.now();
         if (now - lastRouteFetchTime > 10000 || !routeToPickupLine) {
             const coords = await fetchOSRMRoute(driverPos, orderCoords.pickup);
             if (coords) {
-                if (map.getSource('route-pickup-source')) {
-                    map.getSource('route-pickup-source').setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } });
-                } else {
-                    map.addSource('route-pickup-source', {
-                        type: 'geojson',
-                        data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }
-                    });
-                    map.addLayer({
-                        id: 'route-pickup-line', type: 'line', source: 'route-pickup-source',
-                        layout: { 'line-cap': 'round', 'line-join': 'round' },
-                        paint: { 'line-color': '#9ca3af', 'line-width': 6 }
-                    });
+                if (map.getSource('route-pickup-source')) { map.getSource('route-pickup-source').setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }); }
+                else {
+                    map.addSource('route-pickup-source', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } } });
+                    map.addLayer({ id: 'route-pickup-line', type: 'line', source: 'route-pickup-source', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#9ca3af', 'line-width': 6 } });
                 }
-                routeToPickupLine = true;
-                lastRouteFetchTime = now;
-                
+                routeToPickupLine = true; lastRouteFetchTime = now;
                 animateCarAlongPath(coords, 4000);
                 fitMapToAllPoints(driverPos, orderCoords.pickup, orderCoords.destination);
             }
         }
     }
-
     if (currentOrderStatus === 'in_progress') {
         if (map.getLayer('route-pickup-line')) map.removeLayer('route-pickup-line');
         if (map.getSource('route-pickup-source')) map.removeSource('route-pickup-source');
         routeToPickupLine = null;
-        
-        if (orderCoords.destination) {
-            fitMapToAllPoints(driverPos, orderCoords.pickup, orderCoords.destination);
-        }
+        if (orderCoords.destination) { fitMapToAllPoints(driverPos, orderCoords.pickup, orderCoords.destination); }
     }
 }
 
-// OSRM арқылы нақты жолды алу
 async function fetchOSRMRoute(start, end) {
     try {
         const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${start[0]},${start[1]};${end[0]},${end[1]}?overview=full&geometries=geojson`);
         const data = await res.json();
-        if (data.code === 'Ok' && data.routes.length > 0) {
-            return data.routes[0].geometry.coordinates;
-        }
+        if (data.code === 'Ok' && data.routes.length > 0) { return data.routes[0].geometry.coordinates; }
         return null;
     } catch (e) { return null; }
 }
 
-// --- Көлікті нақты жолдың бойымен тегіс жылжыту ---
 function animateCarAlongPath(pathCoords, durationMs) {
     if (animationFrame) cancelAnimationFrame(animationFrame);
     if (!driverMarker) return;
-
     const startTime = performance.now();
-
     function animate(time) {
         let progress = (time - startTime) / durationMs;
         if (progress > 1) progress = 1;
-
         const currentIdx = Math.floor(progress * (pathCoords.length - 1));
         const nextIdx = Math.min(currentIdx + 1, pathCoords.length - 1);
-
-        const currentPos = pathCoords[currentIdx];
-        const nextPos = pathCoords[nextIdx];
-
+        const currentPos = pathCoords[currentIdx], nextPos = pathCoords[nextIdx];
         driverMarker.setLngLat(currentPos);
 
+        // ★ МАШИНАНЫ ДҰРЫС БҰРУ ЛОГИКАСЫ ★
         if (currentIdx < pathCoords.length - 1) {
             const dx = nextPos[0] - currentPos[0];
             const dy = nextPos[1] - currentPos[1];
-            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-            
+            let routeAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+            const mapBearing = map.getBearing();
+            const finalAngle = routeAngle - mapBearing + 90; 
             const imgEl = document.getElementById('car-marker-img');
-            if (imgEl) {
-                imgEl.style.transform = `rotate(${angle + 90}deg)`;
-            }
+            if (imgEl) { imgEl.style.transform = `rotate(${finalAngle}deg)`; }
         }
-
-        if (progress < 1) {
-            animationFrame = requestAnimationFrame(animate);
-        }
+        if (progress < 1) { animationFrame = requestAnimationFrame(animate); }
     }
     animationFrame = requestAnimationFrame(animate);
 }
 
 function fitMapToAllPoints(driverPos, pickupPos, destPos) {
     if (!driverPos || !pickupPos) return;
-    let lngs = [driverPos[0], pickupPos[0]];
-    let lats = [driverPos[1], pickupPos[1]];
-    
-    if (destPos && currentOrderStatus === 'in_progress') {
-        lngs.push(destPos[0]);
-        lats.push(destPos[1]);
-    }
-
-    map.fitBounds([
-        [Math.min(...lngs), Math.min(...lats)],
-        [Math.max(...lngs), Math.max(...lats)]
-    ], { padding: { top: 180, bottom: 280, left: 50, right: 50 } });
+    let lngs = [driverPos[0], pickupPos[0]], lats = [driverPos[1], pickupPos[1]];
+    if (destPos && currentOrderStatus === 'in_progress') { lngs.push(destPos[0]); lats.push(destPos[1]); }
+    map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: { top: 180, bottom: 280, left: 50, right: 50 } });
 }
 
 function clearAllRoutes() {
@@ -472,115 +249,59 @@ function clearAllRoutes() {
     if (map.getSource('route-pickup-source')) map.removeSource('route-pickup-source');
     if (map.getLayer('route-dest-line')) map.removeLayer('route-dest-line');
     if (map.getSource('route-dest-source')) map.removeSource('route-dest-source');
-    routeToPickupLine = null;
-    routeToDestLine = null;
-    
+    routeToPickupLine = null; routeToDestLine = null;
     if (driverMarker) { driverMarker.remove(); driverMarker = null; }
     if (animationFrame) cancelAnimationFrame(animationFrame);
 }
 
 function startWaitTimer(order) {
-  const timerBox = document.getElementById("waitTimerBox");
-  const timerEl = document.getElementById("waitTimer");
-  const descEl = document.getElementById("waitDesc");
-  const feeText = document.getElementById("waitFeeText");
-  
+  const timerBox = document.getElementById("waitTimerBox"), timerEl = document.getElementById("waitTimer"), descEl = document.getElementById("waitDesc"), feeText = document.getElementById("waitFeeText");
   timerBox.style.display = "block";
   if (waitInterval) clearInterval(waitInterval);
-
-  const FREE_SECS = 5 * 60; const RATE = 10;
+  const FREE_SECS = 5 * 60, RATE = 10;
   let freeUntilMs = arrivedTime + (FREE_SECS * 1000);
   if (order.waiting && order.waiting.freeUntil) freeUntilMs = new Date(order.waiting.freeUntil).getTime();
-
   const tick = () => {
     const now = Date.now();
     if (now < freeUntilMs) {
       const remaining = Math.floor((freeUntilMs - now) / 1000);
-      const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
-      const secs = String(remaining % 60).padStart(2, '0');
-      timerEl.textContent = `${mins}:${secs}`;
-      descEl.textContent = "5 минут тегін күту уақыты.";
-      timerBox.classList.remove("paid"); feeText.style.display = "none";
+      timerEl.textContent = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+      descEl.textContent = "5 минут тегін күту уақыты."; timerBox.classList.remove("paid"); feeText.style.display = "none";
     } else {
-      const paidSecs = Math.floor((now - freeUntilMs) / 1000);
-      const paidMins = Math.floor(paidSecs / 60);
-      const fee = paidMins * RATE;
+      const paidSecs = Math.floor((now - freeUntilMs) / 1000), paidMins = Math.floor(paidSecs / 60), fee = paidMins * RATE;
       timerEl.textContent = `${String(paidMins).padStart(2, '0')}:${String(paidSecs % 60).padStart(2, '0')}`;
-      descEl.textContent = "Тегін уақыт бітті. Әр минут 10 ₸.";
-      timerBox.classList.add("paid");
-      feeText.style.display = "block";
-      feeText.textContent = `Күту ақысы: ${fee} ₸ (${paidMins} мин)`;
+      descEl.textContent = "Тегін уақыт бітті. Әр минут 10 ₸."; timerBox.classList.add("paid"); feeText.style.display = "block"; feeText.textContent = `Күту ақысы: ${fee} ₸ (${paidMins} мин)`;
     }
   };
   tick(); waitInterval = setInterval(tick, 1000);
 }
 
 async function cancelOrder() {
-  if (!confirm("Сапардан бас тартасыз ба? (Егер күту уақыты өтсе, ақы алынуы мүмкін)")) return;
+  if (!confirm("Сапардан бас тартасыз ба?")) return;
   try {
-    await fetch("/api/passenger?action=cancel", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, trackingToken: token })
-    });
-    localStorage.removeItem("urzhar_taxi_order_id");
-    localStorage.removeItem("urzhar_taxi_tracking_token");
-    alert("Тапсырыс тоқтатылды");
-    window.location.href = "/index.html";
+    await fetch("/api/passenger?action=cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId, trackingToken: token }) });
+    localStorage.removeItem("urzhar_taxi_order_id"); localStorage.removeItem("urzhar_taxi_tracking_token");
+    alert("Тапсырыс тоқтатылды"); window.location.href = "/index.html";
   } catch (e) { alert("Қате"); }
 }
 
-const stars = document.querySelectorAll('.star');
-const btnSubmit = document.getElementById('btnSubmitRating');
-
-stars.forEach(star => {
-  star.addEventListener('click', () => {
-    selectedRating = parseInt(star.getAttribute('data-value'));
-    updateStars(selectedRating);
-    btnSubmit.disabled = false;
-  });
-});
-
-function updateStars(rating) {
-  stars.forEach(s => { s.classList.toggle('active', parseInt(s.getAttribute('data-value')) <= rating); });
-}
+const stars = document.querySelectorAll('.star'), btnSubmit = document.getElementById('btnSubmitRating');
+stars.forEach(star => { star.addEventListener('click', () => { selectedRating = parseInt(star.getAttribute('data-value')); updateStars(selectedRating); btnSubmit.disabled = false; }); });
+function updateStars(rating) { stars.forEach(s => { s.classList.toggle('active', parseInt(s.getAttribute('data-value')) <= rating); }); }
 
 async function submitRating() {
   if (selectedRating === 0) return;
-  
   btnSubmit.disabled = true; btnSubmit.textContent = "Жіберілуде...";
-  const review = document.getElementById('ratingReview').value.trim();
-
   try {
-    const r = await fetch("/api/order", {
-      method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, rating: selectedRating, review, trackingToken: token })
-    });
-    
+    const r = await fetch("/api/order", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId, rating: selectedRating, review: document.getElementById('ratingReview').value.trim(), trackingToken: token }) });
     const d = await r.json();
-
     if (r.ok && d.success) {
-      document.getElementById('ratingTitle').textContent = "Рахмет!";
-      document.getElementById('ratingSubtitle').textContent = "Пікіріңіз біз үшін маңызды.";
-      document.getElementById('starContainer').style.display = 'none';
-      document.getElementById('ratingReview').style.display = 'none';
-      
+      document.getElementById('ratingTitle').textContent = "Рахмет!"; document.getElementById('ratingSubtitle').textContent = "Пікіріңіз біз үшін маңызды.";
+      document.getElementById('starContainer').style.display = 'none'; document.getElementById('ratingReview').style.display = 'none';
       btnSubmit.textContent = "Жабу"; btnSubmit.disabled = false;
-      
-      btnSubmit.onclick = () => {
-        document.getElementById('ratingModal').style.display = 'none';
-        localStorage.setItem('rated_' + orderId, 'true');
-        localStorage.removeItem("urzhar_taxi_order_id");
-        localStorage.removeItem("urzhar_taxi_tracking_token");
-        window.location.href = '/index.html';
-      };
-    } else {
-      alert(d.error || "Қате орын алды.");
-      btnSubmit.disabled = false; btnSubmit.textContent = "Жіберу";
-    }
-  } catch (e) {
-    alert("Желі қатесі.");
-    btnSubmit.disabled = false; btnSubmit.textContent = "Жіберу";
-  }
+      btnSubmit.onclick = () => { localStorage.setItem('rated_' + orderId, 'true'); localStorage.removeItem("urzhar_taxi_order_id"); localStorage.removeItem("urzhar_taxi_tracking_token"); window.location.href = '/index.html'; };
+    } else { alert(d.error || "Қате."); btnSubmit.disabled = false; btnSubmit.textContent = "Жіберу"; }
+  } catch (e) { alert("Желі қатесі."); btnSubmit.disabled = false; btnSubmit.textContent = "Жіберу"; }
 }
 
 initMap();
