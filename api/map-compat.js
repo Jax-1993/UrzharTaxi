@@ -1,4 +1,4 @@
-/* TULPAR MAP — MapLibre compatibility layer (Full Enhanced with Labels) */
+/* TULPAR MAP — MapLibre compatibility layer (Full Enhanced with Satellite) */
 (function () {
   const ml = window.maplibregl;
   if (!ml) { 
@@ -13,6 +13,8 @@
     constructor(container, options = {}) {
       this._map = new ml.Map({
         container: container,
+        // Ескерту: Спутник қосылғандықтан, стиль "liberty" болып қала береді, 
+        // бірақ біз оның үстіне спутниктік қабат қосамыз
         style: "https://tiles.openfreemap.org/styles/liberty",
         center: options.center || [66.9237, 48.0196],
         zoom: options.zoom || 5,
@@ -31,14 +33,43 @@
       this._routeData = null;
 
       this._map.on('load', () => {
-        this._enhanceRoads();        // Көшелерді қалыңдату
-        this._enable3DBuildings();   // 3D ғимараттар
-        this._enhanceLabels();       // Көше атауларын ақ түспен жазу (2ГИС стилі)
-        this._setupBuildingClicks(); // Ғимараттарды басу
+        this._enableSatelliteView(); // 1. Спутникті қосу
+        this._enable3DBuildings();   // 2. 3D ғимараттарды қосу
+        this._enhanceRoads();        // 3. Көшелерді қалыңдату
+        this._enhanceLabels();       // 4. Көше атауларын ақ түспен жазу
+        this._setupBuildingClicks(); // 5. Ғимараттарды басу
       });
     }
 
-    // --- Көшелерді анық ету ---
+    // --- ★★★ СПУТНИКТІК КӨРІНІС ҚОСУ ★★★ ---
+    _enableSatelliteView() {
+      const m = this._map;
+      
+      if (!m.getLayer('satellite-layer')) {
+        // Спутниктік тайлдар көзін қосу (Esri World Imagery - тегін)
+        m.addSource('satellite-source', {
+          type: 'raster',
+          tiles: [
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+          ],
+          tileSize: 256,
+          attribution: '© Esri, Maxar, Earthstar Geographics'
+        });
+
+        // Спутниктік қабатты ең төменгі деңгейге (ғимараттардың астына) қосу
+        m.addLayer({
+          id: 'satellite-layer',
+          type: 'raster',
+          source: 'satellite-source',
+          paint: {
+            'raster-opacity': 1
+          }
+        }, m.getStyle().layers[0].id); // Ең бірінші қабаттың астына қою
+      }
+      console.log("🐎 Спутниктік көрініс қосылды");
+    }
+
+    // --- Көшелерді анық ету (спутник үстінде нашар көрінсе, өзгертеміз) ---
     _enhanceRoads() {
       const style = this._map.getStyle();
       style.layers.forEach(layer => {
@@ -47,7 +78,8 @@
             this._map.setPaintProperty(layer.id, 'line-width', [
               'interpolate', ['linear'], ['zoom'], 10, 1.5, 15, 4, 18, 10
             ]);
-            this._map.setPaintProperty(layer.id, 'line-color', '#4a4a4a');
+            // Спутник үстінде көшелер ақшыл болып көрінуі үшін
+            this._map.setPaintProperty(layer.id, 'line-color', 'rgba(255, 255, 255, 0.4)');
           } catch (e) {}
         }
       });
@@ -66,10 +98,11 @@
             type: 'fill-extrusion',
             minzoom: 14,
             paint: {
-              'fill-extrusion-color': '#b0b0b0',
+              // Спутник үстінде ғимараттар сәл мөлдірлеу болып көрінеді
+              'fill-extrusion-color': '#e0e0e0',
               'fill-extrusion-height': ['get', 'render_height'],
               'fill-extrusion-base': ['get', 'render_min_height'],
-              'fill-extrusion-opacity': 0.7,
+              'fill-extrusion-opacity': 0.5, 
               'fill-extrusion-vertical-gradient': true
             }
           });
@@ -85,12 +118,8 @@
       if (!style || !style.layers) return;
 
       style.layers.forEach(layer => {
-        // Тек символдармен (мәтінмен) жұмыс істейтін қабаттарды табамыз
         if (layer.type === 'symbol') {
-          // Егер бұл қабатта мәтін (text-field) болса
           if (layer.layout && layer.layout['text-field']) {
-            
-            // 1. Көше атауларын (road, street, highway) табу
             if (layer.id.includes('road') || layer.id.includes('street') || layer.id.includes('highway')) {
               try {
                 // Мәтін түсін ақ ету
@@ -109,9 +138,7 @@
                       18, 18
                    ]);
                 }
-              } catch (e) {
-                // Кейбір қабаттарда бұл қасиеттер болмауы мүмкін
-              }
+              } catch (e) {}
             }
           }
         }
@@ -397,5 +424,5 @@
       Map: TulparMap 
   };
   
-  console.log("🐎 TULPAR MAP (Enhanced Labels) дайын");
+  console.log("🐎 TULPAR MAP (Satellite + 3D + Labels) дайын");
 })();
