@@ -634,8 +634,67 @@ let mapMode = 'pickup';
 let moveDebounceTimer;
 
 function setPinColor(color) { /* ... */ }
-function confirmCenterPoint() { /* ... */ }
-function setPointFromSearch(type, lat, lon, address) { /* ... */ }
+
+function confirmCenterPoint() {
+    if(!map) return;
+    const center = map.getCenter();
+    const lat = center[1]; const lon = center[0];
+    if (mapMode === 'pickup' || mapMode === 'destination') {
+        reverseAddress({lat, lon}).then(addr => {
+            if (mapMode === 'pickup') setPointFromSearch('from', lat, lon, addr);
+            else if (mapMode === 'destination') setPointFromSearch('to', lat, lon, addr);
+        });
+    }
+}
+
+function setPointFromSearch(type, lat, lon, address) {
+    const p = { lat, lon };
+    const pinHtml = (icon, color, isStart) => `
+        <div style="display:flex; flex-direction:column; align-items:center; transform: translateY(-10px);">
+            <div onclick="clearPoint('${isStart ? 'A' : 'B'}')" style="background:white; color:#ef4444; border-radius:50%; width:26px; height:26px; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:6px; box-shadow:0 3px 6px rgba(0,0,0,0.4); font-weight:900; font-size:14px;">✕</div>
+            <div style="background-color:${color}; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; border:3px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,0.4);">${icon}</div>
+        </div>
+    `;
+    if (type === 'from') {
+        startPoint = p;
+        document.getElementById('from').value = address;
+        document.getElementById('clearFrom').classList.add('show');
+        if (startMarker) startMarker.destroy();
+        startMarker = new mapgl.HtmlMarker(map, {
+            coordinates: [p.lon, p.lat],
+            html: pinHtml('🚶‍♂️', '#3b82f6', true),
+            anchor: 'bottom'
+        });
+        if (!endPoint) {
+            mapMode = 'destination';
+            document.getElementById('centerPin').classList.add('show');
+            document.getElementById('centerPinLabel').innerText = translations[currentLang].pin_dest;
+            document.getElementById('centerPinIcon').textContent = '🏁';
+            setPinColor('#101114');
+        } else {
+            getRoute();
+        }
+    } else if (type === 'to') {
+        endPoint = p;
+        document.getElementById('to').value = address;
+        document.getElementById('clearTo').classList.add('show');
+        if (endMarker) endMarker.destroy();
+        endMarker = new mapgl.HtmlMarker(map, {
+            coordinates: [p.lon, p.lat],
+            html: pinHtml('🏁', '#101114', false),
+            anchor: 'bottom'
+        });
+        document.getElementById('centerPin').classList.remove('show');
+        mapMode = 'route_ready';
+        if (startPoint) {
+            getRoute();
+        } else {
+            alert(translations[currentLang].pin_pickup + "!");
+        }
+    }
+    updateButtonState();
+}
+
 function checkProfile() { /* ... */ }
 function checkActiveOrder() { /* ... */ }
 function goToTracking() { window.location.href = '/passenger-tracking.html'; }
