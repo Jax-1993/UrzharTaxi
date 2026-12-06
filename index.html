@@ -666,6 +666,22 @@ function initMap(){
   map = new mapgl.Map('map', { center: initialCoords, zoom: initialZoom });
   map.setPadding({ top: 100, bottom: 200, left: 0, right: 0 });
 
+  map.on('load', () => {
+      // ★ КӨШЕ АТАУЛАРЫН АҚ ТҮСПЕН ЖАЗУ
+      const style = map.getMap().getStyle();
+      style.layers.forEach(layer => {
+        if (layer.type === 'symbol' && layer.layout && layer.layout['text-field']) {
+          if (layer.id.includes('road') || layer.id.includes('street') || layer.id.includes('highway')) {
+            try {
+              map.getMap().setPaintProperty(layer.id, 'text-color', '#ffffff');
+              map.getMap().setPaintProperty(layer.id, 'text-halo-color', '#000000');
+              map.getMap().setPaintProperty(layer.id, 'text-halo-width', 1.5);
+            } catch (e) {}
+          }
+        }
+      });
+  });
+
   map.on('moveend', () => {
       if(mapMode === 'route_ready') return;
       clearTimeout(moveDebounceTimer);
@@ -681,10 +697,79 @@ function initMap(){
   if (savedLat && savedLng) updateUserGpsMarker(Number(savedLat), Number(savedLng));
 }
 
-function updateUserGpsMarker(lat, lng) { /* ... */ }
-function flyToGPS() { /* ... */ }
-function enableGPS() { /* ... */ }
-function closeGeoModal() { /* ... */ }
+function updateUserGpsMarker(lat, lng) {
+    if (!map) return;
+    if (userGpsMarker) {
+        userGpsMarker.destroy();
+        userGpsMarker = null;
+    }
+    userGpsMarker = new mapgl.HtmlMarker(map, {
+        coordinates: [lng, lat],
+        html: `<div style="position:relative; display:flex; align-items:center; justify-content:center; width: 40px; height: 40px;"><div style="position:absolute; width:40px; height:40px; background:rgba(59,130,246,0.3); border-radius:50%; animation:pulse 2s infinite;"></div><div style="background-color:#3b82f6; width:20px; height:20px; border-radius:50%; border:3px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.4); z-index:2;"></div></div>`,
+        anchor: 'center', zIndex: 9999
+    });
+}
+
+function flyToGPS() {
+    const btn = document.getElementById('gpsBtn');
+    if (!btn) return;
+    btn.classList.add('loading');
+    if (!navigator.geolocation) {
+        alert(translations[currentLang].gps_not_supported);
+        btn.classList.remove('loading');
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(
+        (pos) => {
+            const lat = Number(pos.coords.latitude);
+            const lng = Number(pos.coords.longitude);
+            console.log("GPS OK:", lat, lng);
+            updateUserGpsMarker(lat, lng);
+            if (map) {
+                map.setCenter([lng, lat]);
+                map.setZoom(16);
+            }
+            localStorage.setItem('passenger_last_lat', lat);
+            localStorage.setItem('passenger_last_lng', lng);
+            btn.classList.remove('loading');
+        },
+        (err) => {
+            console.error("GPS ERR:", err);
+            let msg = "GPS қатесі: ";
+            if (err.code === 1) msg += "Рұқсат берілмеді. Браузерде рұқсат етіңіз.";
+            else if (err.code === 2) msg += "Орналасқан жер табылмады. GPS қосулы ма?";
+            else if (err.code === 3) msg += "Уақыт бітті. Қайталаңыз.";
+            alert(msg);
+            btn.classList.remove('loading');
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+}
+
+function enableGPS() {
+  const btn = document.getElementById('enableGpsBtn');
+  btn.textContent = "..."; btn.disabled = true;
+  if (!navigator.geolocation) { alert(translations[currentLang].gps_not_supported); btn.textContent = translations[currentLang].btn_enable_gps; btn.disabled = false; return; }
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const lat = Number(pos.coords.latitude); const lng = Number(pos.coords.longitude);
+      console.log("Modal GPS OK:", lat, lng);
+      updateUserGpsMarker(lat, lng);
+      if (map) { map.setCenter([lng, lat]); map.setZoom(16); }
+      localStorage.setItem('passenger_last_lat', lat); localStorage.setItem('passenger_last_lng', lng);
+      closeGeoModal();
+      btn.textContent = translations[currentLang].btn_enable_gps; btn.disabled = false;
+    },
+    (err) => { 
+        console.error("Modal GPS ERR:", err);
+        alert(translations[currentLang].gps_error); 
+        btn.textContent = translations[currentLang].btn_enable_gps; btn.disabled = false; 
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+  );
+}
+function closeGeoModal() { document.getElementById('geoModal').classList.remove('show'); }
+
 async function reverseAddress(p){ /* ... */ }
 function clearPoint(type){ /* ... */ }
 function clearRoute(){ /* ... */ }
