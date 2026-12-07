@@ -542,9 +542,14 @@ html, body {
 
 
 // ========== НЕГІЗГІ ЛОГИКА ==========
+// ★★★ ТЕЛЕГРАМ БОТ ПАРАМЕТРЛЕРІ ★★★
+// Осы жерге өз ботыңыздың токенін және чат ID-ін қойыңыз!
+const TELEGRAM_BOT_TOKEN = "9045058603:AAGgWef3JGi_fQFlK3LUaiJgdR7xhFEoD40"; // Мысалы: "123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ"
+const TELEGRAM_CHAT_ID = "1240343147";     // Мысалы: "123456789" немесе "-1001234567890"
+
 let startMarkerObj = null;
 let endMarkerObj = null;
-let priceMarkerObj = null; // ★ Баға маркері үшін
+let priceMarkerObj = null; 
 
 const translations = {
   kk: {
@@ -717,15 +722,15 @@ async function confirmCenterPoint() {
   }
 }
 
-// ★ ТҮЗЕТІЛГЕН: Маркер жасау және баға маркерін басқару
+// ★ ТҮЗЕТІЛГЕН: Екі маркерге де X батырмасын қосу
 function setPointFromSearch(type, lat, lon, address) {
   const p = { lat, lon };
   const mapInstance = map.getMap();
 
-  // Маркер элементін жасау (Х батырмасы дұрыс істейді)
   const createMarkerEl = (icon, color, isStart) => {
     const el = document.createElement('div');
     el.style.cssText = 'display:flex; flex-direction:column; align-items:center; transform: translateY(-10px); pointer-events: auto;';
+    // Екі маркерге де өшіру батырмасы (X) қосылды
     el.innerHTML = `
       <div onclick="event.stopPropagation(); clearPoint('${isStart ? 'A' : 'B'}')" style="background:white; color:#ef4444; border-radius:50%; width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:6px; box-shadow:0 3px 6px rgba(0,0,0,0.4); font-weight:900; font-size:14px; pointer-events: auto;">✕</div>
       <div style="background-color:${color}; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; border:3px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,0.4);">${icon}</div>
@@ -771,7 +776,6 @@ function setPointFromSearch(type, lat, lon, address) {
   updateButtonState();
 }
 
-// ★ ТҮЗЕТІЛГЕН: Маршрутты сызу және баға шығару
 async function getRoute() {
   if (!startPoint || !endPoint || !map) return;
   const result = await map.drawRoute([startPoint.lon, startPoint.lat], [endPoint.lon, endPoint.lat]);
@@ -780,13 +784,12 @@ async function getRoute() {
     durationMin = result.duration;
     routeReady = true;
     calculatePrices();
-    showPriceOnMap(); // ★ Бағаны картаға шығару
+    showPriceOnMap(); 
   } else {
     alert("Маршрут құру мүмкін болмады. Координаталарды тексеріңіз.");
   }
 }
 
-// ★ ТҮЗЕТІЛГЕН: Бағаны есептеу
 function calculatePrices() {
   currentPrices = {};
   for (const [key, cfg] of Object.entries(prices)) {
@@ -797,7 +800,6 @@ function calculatePrices() {
   document.getElementById('pricePlus').textContent = currentPrices.plus + ' ₸';
 }
 
-// ★ ЖАҢА: Картада баға көрсету (баратын орынның төбесінде)
 function showPriceOnMap() {
   if (priceMarkerObj) { priceMarkerObj.remove(); priceMarkerObj = null; }
   if (!endPoint || !currentPrices[selectedCar]) return;
@@ -821,11 +823,6 @@ function updateButtonState() {
   }
 }
 
-function calculatePriceForCar(car) {
-  if (!distanceKm) return 0;
-  return Math.round(prices[car].base + distanceKm * prices[car].km);
-}
-
 function continueToCars() {
   if (!startPoint || !endPoint) { alert("Мінетін және баратын жерді таңдаңыз"); return; }
   if (!routeReady) { getRoute().then(() => showPage('page2')); return; }
@@ -841,7 +838,7 @@ function selectCar(k) {
   selectedCar = k;
   document.querySelectorAll('.car').forEach(c => c.classList.remove('selected'));
   document.getElementById(k).classList.add('selected');
-  showPriceOnMap(); // ★ Көлік таңдалғанда бағаны жаңарту
+  showPriceOnMap(); 
 }
 
 function continueToDetails() {
@@ -865,6 +862,7 @@ function editPassenger() {
 
 function backToMap() { showPage('page1'); }
 
+// ★ ТҮЗЕТІЛГЕН: Тапсырысты Телеграмға жіберу функциясы
 async function makeOrder() {
   if (!startPoint || !endPoint) { alert("Маршрут жоқ"); return; }
   let name = document.getElementById('name').value.trim();
@@ -876,11 +874,50 @@ async function makeOrder() {
   localStorage.setItem('tulpar_passenger_name', name);
   localStorage.setItem('tulpar_passenger_phone', phone);
   
+  const fromAddr = document.getElementById('from').value;
+  const toAddr = document.getElementById('to').value;
+  const carType = selectedCar === 'economy' ? 'Эконом' : selectedCar === 'comfort' ? 'Бизнес' : 'Бизнес+';
+  const price = currentPrices[selectedCar];
+
+  // Телеграмға жіберілетін мәтін
+  const orderText = `
+🚕 <b>ЖАҢА ТАПСЫРЫС! (Tulpar Taxi)</b>
+━━━━━━━━━━━━━━━━━━
+📍 <b>Қай жерден:</b> ${fromAddr}
+🏁 <b>Қайда:</b> ${toAddr}
+🚘 <b>Көлік түрі:</b> ${carType}
+💰 <b>Бағасы:</b> ${price} ₸
+👤 <b>Жолаушы:</b> ${name}
+📞 <b>Телефон:</b> ${phone}
+━━━━━━━━━━━━━━━━━━
+⏰ Уақыты: ${new Date().toLocaleString('kk-KZ')}
+  `;
+
+  // Телеграм Ботқа жіберу
+  try {
+    if (TELEGRAM_BOT_TOKEN !== "YOUR_BOT_TOKEN_HERE") {
+      await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: TELEGRAM_CHAT_ID,
+          text: orderText,
+          parse_mode: 'HTML'
+        })
+      });
+    } else {
+      console.warn("Телеграм токені орнатылмаған. Тапсырыс тек консольге шықты.");
+      console.log(orderText);
+    }
+  } catch (err) {
+    console.error("Телеграмға жіберу қатесі:", err);
+  }
+  
   document.getElementById('finalSummary').innerHTML = `
-    📍 ${document.getElementById('from').value}<br>
-    🏁 ${document.getElementById('to').value}<br>
-    🚘 ${selectedCar === 'economy' ? 'Эконом' : selectedCar === 'comfort' ? 'Бизнес' : 'Бизнес+'}<br>
-    💰 ${currentPrices[selectedCar]} ₸<br>
+    📍 ${fromAddr}<br>
+    🏁 ${toAddr}<br>
+    🚘 ${carType}<br>
+    💰 ${price} ₸<br>
     👤 ${name} · ${phone}
   `;
   showPage('page4');
@@ -904,7 +941,7 @@ async function compressImage(file) {}
 async function registerDriver() {}
 function copyCode(code) {}
 
-// ★ ТҮЗЕТІЛГЕН: clearPoint — барлық маркерлерді, бағаны және маршрутты дұрыс тазалау
+// ★ ТҮЗЕТІЛГЕН: Нүктелерді өшіру (Маркер, Баға, Сызық)
 function clearPoint(type) {
   if (type === 'A') {
     startPoint = null;
@@ -946,12 +983,12 @@ function clearPoint(type) {
     }
   }
   
+  // Сызылған маршрутты жою
   if (map) map.clearRoutes();
   routeReady = false;
   updateButtonState();
 }
 
-// ★ ТҮЗЕТІЛГЕН: checkProfile
 function checkProfile() {
   if (savedName && savedPhone) {
     document.getElementById('savedPassenger').style.display = 'flex';
