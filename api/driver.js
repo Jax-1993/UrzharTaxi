@@ -105,16 +105,12 @@ export default async function handler(req, res) {
   const action = req.query?.action || req.body?.action;
   const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
 
-  // ==========================================
-  // ★★★ 1-ҚАДАМ: SMS КОД ЖІБЕРУ (send-sms) ★★★
-  // ==========================================
+  // ★★★ 1. SMS КОД ЖІБЕРУ ★★★
   if (action === "send_sms" && req.method === "POST") {
     const { phone } = req.body || {};
     if (!phone) return res.status(400).json({ success: false, message: "Телефон нөмірі қажет" });
 
     const cleanPhone = normalizePhone(phone);
-
-    // Бұл нөмір тіркеліп қойған ба, тексереміз
     const checkRes = await fetch(`${URL}/rest/v1/drivers?phone=eq.${encodeURIComponent(cleanPhone)}&select=id,is_blocked`, { headers });
     const existing = await checkRes.json();
     
@@ -122,12 +118,9 @@ export default async function handler(req, res) {
       return res.status(409).json({ success: false, message: "Бұл нөмір бұрын тіркелген! Тікелей жүйеге кіріңіз." });
     }
 
-    // 4 таңбалы код жасаймыз
     const code = Math.floor(1000 + Math.random() * 9000).toString();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 минут
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
 
-    // Кодты sms_codes кестесіне сақтаймыз (бұл кесте Supabase-те болуы керек)
-    // Кесте: id (uuid, default), phone (text, unique), code (text), expires_at (timestamp)
     const dbRes = await fetch(`${URL}/rest/v1/sms_codes`, {
       method: "POST",
       headers: { ...headers, Prefer: "resolution=merge-duplicates" },
@@ -139,16 +132,11 @@ export default async function handler(req, res) {
       return res.status(500).json({ success: false, message: "Кодты сақтау мүмкін болмады" });
     }
 
-    // ★ НАҚТЫ SMS ЖІБЕРУ ОРНЫ ★
-    // Қазір тестілеу режимінде консольге шығарамыз. Кейін осы жерге SMS провайдеріңнің API-ін қосасың.
     console.log(`[SMS ТЕСТ] ${cleanPhone} нөміріне код: ${code}`);
-
     return res.status(200).json({ success: true, message: "SMS код жіберілді" });
   }
 
-  // ==========================================
-  // ★★★ 2-ҚАДАМ: ТІРКЕЛУДІ АЯҚТАУ (register) ★★★
-  // ==========================================
+  // ★★★ 2. ТІРКЕЛУДІ АЯҚТАУ ★★★
   if (action === "register" && req.method === "POST") {
     const { full_name, phone, code, password } = req.body || {};
 
@@ -160,8 +148,6 @@ export default async function handler(req, res) {
     }
 
     const cleanPhone = normalizePhone(phone);
-
-    // 1. SMS кодты тексереміз
     const codeRes = await fetch(`${URL}/rest/v1/sms_codes?phone=eq.${encodeURIComponent(cleanPhone)}&code=eq.${code}&select=*`, { headers });
     const codes = await codeRes.json();
 
@@ -172,10 +158,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ success: false, message: "Кодтың уақыты өтіп кетті. Қайта код алыңыз." });
     }
 
-    // 2. Пайдаланушыны базаға сақтаймыз (құпиясөзді хэштеп)
     const passwordHash = await hashPassword(password);
-
-    // Мұнда біз бұрынғыдай 'drivers' кестесін қолданамыз
     const insertRes = await fetch(`${URL}/rest/v1/drivers`, {
       method: "POST",
       headers: headers,
@@ -191,27 +174,20 @@ export default async function handler(req, res) {
     if (!insertRes.ok) {
       const errText = await insertRes.text();
       console.error("REGISTER_ERROR:", errText);
-      // Егер бірегейлік шектеуі бұзылса (нөмір бұрын тіркелген)
       if (errText.includes("duplicate key") || errText.includes("unique constraint")) {
          return res.status(409).json({ success: false, message: "Бұл нөмір бұрын тіркелген!" });
       }
       return res.status(500).json({ success: false, message: "Дерекқорға жазу кезінде қате кетті" });
     }
 
-    // 3. Пайдаланылған кодты өшіреміз
     await fetch(`${URL}/rest/v1/sms_codes?phone=eq.${encodeURIComponent(cleanPhone)}`, {
       method: "DELETE", headers: headers
     });
 
-    return res.status(201).json({ 
-      success: true, 
-      message: "Сәтті тіркелдіңіз! Енді жүйеге кіре аласыз." 
-    });
+    return res.status(201).json({ success: true, message: "Сәтті тіркелдіңіз! Енді жүйеге кіре аласыз." });
   }
 
-  // ==========================================
-  // ★★★ 3-ҚАДАМ: ЖҮЙЕГЕ КІРУ (login) ★★★
-  // ==========================================
+  // ★★★ 3. ЖҮЙЕГЕ КІРУ ★★★
   if (action === "login" && req.method === "POST") {
     const { phone, password } = req.body || {};
     const cleanPhone = normalizePhone(phone);
@@ -228,7 +204,6 @@ export default async function handler(req, res) {
       return res.status(403).json({ success: false, blocked: true, reason: driver.block_reason });
     }
     
-    // Сессия cookie орнатамыз
     res.setHeader("Set-Cookie", `${COOKIE_NAME}=${createSession(driver.id, KEY)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800`);
     return res.status(200).json({ success: true });
   }
@@ -238,9 +213,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true });
   }
 
-  // ==========================================
-  // ТӨМЕНДЕГІЛЕР - СЕССИЯНЫ ТАЛАП ЕТЕТІН ФУНКЦИЯЛАР
-  // ==========================================
   const driverId = getDriverId(req, KEY);
   if (!driverId) return res.status(401).json({ success: false, message: "Сессия жоқ" });
 
@@ -266,6 +238,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true });
   }
 
+  // ★★★ СТАТИСТИКА ЖӘНЕ ҚАРЫЗДЫ ЕСЕПТЕУ ★★★
   if (action === "stats" && req.method === "GET") {
     const [oRes, cRes, dRes] = await Promise.all([
       fetch(`${URL}/rest/v1/orders?driver_id=eq.${driverId}&status=eq.completed&select=price`, { headers }),
@@ -281,6 +254,9 @@ export default async function handler(req, res) {
     const w = getAlmatyWeek(new Date());
     const wComms = comms.filter(c => new Date(c.created_at) >= w.start && new Date(c.created_at) < w.end);
     
+    // Жүргізушінің жалпы төленбеген қарызын есептеу
+    const totalUnpaid = comms.filter(c => c.status === "unpaid").reduce((s, c) => s + Number(c.commission_amount || 0), 0);
+
     return res.status(200).json({
       success: true, 
       ridesCount: orders.length, 
@@ -289,6 +265,7 @@ export default async function handler(req, res) {
       commissionTotal: commTotal,
       average_rating: driverInfo.average_rating || 0,
       total_ratings: driverInfo.total_ratings || 0,
+      total_unpaid_debt: totalUnpaid, // Барлық уақыттағы қарыз
       weekly: { 
         start: w.start.toISOString(), end: w.end.toISOString(), 
         unpaid: wComms.filter(c=>c.status==="unpaid").reduce((s,c)=>s+Number(c.commission_amount),0), 
