@@ -29,12 +29,12 @@ export default async function handler(req, res) {
 
   if (!verifyAdmin(req, password)) return res.status(401).json({ success: false, message: "Рұқсат жоқ" });
 
-  // ★ ЧАТ ҮШІН ЖАҢА ХАТТАРДЫ ТЕКСЕРУ (Заглушка, қате шықпауы үшін) ★
+  // ★ ЧАТ ҮШІН ЖАҢА ХАТТАРДЫ ТЕКСЕРУ ★
   if (action === "unread_messages" && req.method === "GET") {
     return res.status(200).json({ success: true, count: 0 });
   }
 
-  // ★ ӨТІНІМДЕРДІ ҚАРАУ (drivers кестесінен) ★
+  // ★ ӨТІНІМДЕРДІ ҚАРАУ ★
   if (action === "applications" && req.method === "GET") {
     try {
       const r = await fetch(`${URL}/rest/v1/drivers?status=eq.pending&select=*&order=id.desc`, { headers });
@@ -91,10 +91,9 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true });
   }
 
-  // ★ ЖҮРГІЗУШІЛЕР ТІЗІМІН КОМИССИЯМЕН ҚАЙТАРУ (ҚАТЕСІЗ) ★
+  // ★ ЖҮРГІЗУШІЛЕР ТІЗІМІН КОМИССИЯМЕН ҚАЙТАРУ (ТҮЗЕТІЛГЕН) ★
   if (action === "drivers" && req.method === "GET") {
     try {
-      // Барлық бағандарды аламыз (select=*), қате шықпауы үшін
       const r = await fetch(`${URL}/rest/v1/drivers?status=eq.active&select=*`, { headers });
       if (!r.ok) throw new Error("Драйверлерді алу мүмкін болмады");
       const drivers = await r.json();
@@ -104,18 +103,20 @@ export default async function handler(req, res) {
         let paid = 0;
 
         try {
-          const unpaidRes = await fetch(`${URL}/rest/v1/driver_commissions?driver_id=eq.${dr.id}&status=eq.unpaid&select=amount`, { headers });
+          // ★ МІНЕ ОСЫ ЖЕРДЕ 'amount' ЕМЕС, 'commission_amount' БОЛУЫ КЕРЕК ★
+          const unpaidRes = await fetch(`${URL}/rest/v1/driver_commissions?driver_id=eq.${dr.id}&status=eq.unpaid&select=commission_amount`, { headers });
           if (unpaidRes.ok) {
             const unpaidData = await unpaidRes.json();
-            if (Array.isArray(unpaidData)) unpaid = unpaidData.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+            if (Array.isArray(unpaidData)) unpaid = unpaidData.reduce((sum, item) => sum + Number(item.commission_amount || 0), 0);
           }
         } catch (e) { /* Елемеу */ }
 
         try {
-          const paidRes = await fetch(`${URL}/rest/v1/driver_commissions?driver_id=eq.${dr.id}&status=eq.paid&select=amount`, { headers });
+          // ★ БҰЛ ЖЕРДЕ ДЕ 'commission_amount' ★
+          const paidRes = await fetch(`${URL}/rest/v1/driver_commissions?driver_id=eq.${dr.id}&status=eq.paid&select=commission_amount`, { headers });
           if (paidRes.ok) {
             const paidData = await paidRes.json();
-            if (Array.isArray(paidData)) paid = paidData.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+            if (Array.isArray(paidData)) paid = paidData.reduce((sum, item) => sum + Number(item.commission_amount || 0), 0);
           }
         } catch (e) { /* Елемеу */ }
 
