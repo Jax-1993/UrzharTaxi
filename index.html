@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffcc00">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title data-i18n="page_title">TULPAR TAXI</title>
-<link rel="manifest" href="/manifest.json">
+<title>TULPAR TAXI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -26,7 +24,14 @@ html, body {
     position: fixed; top: 0; left: 0;
 }
 
-#map{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;background:#dce9e9}
+/* Карта контейнерінің өлшемі мен орны */
+#map {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    background: #e5e3df;
+}
 .maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right { display: none !important; }
 
 .custom-zoom-controls { position: absolute; right: 15px; bottom: 330px; z-index: 150; display: flex; flex-direction: column; gap: 8px; }
@@ -34,7 +39,6 @@ html, body {
 .zoom-btn:active { transform: scale(0.9); background: #f0f0f0; }
 
 .top-brand {position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: var(--yellow); color: #101114; padding: 8px 16px; border-radius: 25px; display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.2); backdrop-filter: blur(10px); pointer-events: none; letter-spacing: 0.5px;}
-.top-brand img { width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));}
 
 .center-pin {position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%); z-index: 50; pointer-events: auto; cursor: pointer; display: none; flex-direction: column; align-items: center; transition: transform 0.1s;}
 .center-pin:active {transform: translate(-50%, -100%) scale(0.9);}
@@ -45,8 +49,6 @@ html, body {
 .center-pin-icon {width: 46px; height: 46px; background: var(--blue); border: 3px solid white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); transition: background 0.3s; z-index: 2;}
 .center-pin-stick {width: 4px; height: 35px; background: var(--blue); margin-top: -3px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); transition: background 0.3s;}
 .center-pin-dot {width: 12px; height: 12px; background: var(--blue); border: 2px solid white; border-radius: 50%; margin-top: -2px; box-shadow: 0 2px 6px rgba(0,0,0,0.4); transition: background 0.3s;}
-.center-pin.show .center-pin-icon {animation: pulse 2s infinite;}
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(59, 130, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); } }
 
 .top-overlay{position:absolute;top:0;left:0;width:100%;padding:20px 15px;z-index:100;display:flex;align-items:flex-start;gap:15px;pointer-events:none;background:transparent;}
 .menu-btn-floating{pointer-events:auto;background:var(--yellow);border:none;color:#101114;width:45px;height:45px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.15);backdrop-filter:blur(10px); font-weight:bold;}
@@ -54,17 +56,10 @@ html, body {
 .address-info p{margin:0;font-size:12px;font-weight:700;color:#4b5563; text-shadow: 0 1px 3px rgba(255,255,255,1);}
 .address-info h2{margin:2px 0 0;font-size:18px;font-weight:800;line-height:1.2;max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; text-shadow: 0 1px 3px rgba(255,255,255,1);}
 
-.floating-actions{position:absolute;bottom:180px;left:15px;right:15px;z-index:100;display:flex;justify-content:flex-end;align-items:flex-end;pointer-events:none}
-.right-btns{display:flex;gap:10px;pointer-events:auto}
-.dark-pill{background:rgba(255,255,255,0.95);color:#101114;border:none;padding:12px 18px;border-radius:25px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);backdrop-filter:blur(10px);cursor:pointer}
-
 .gps-floating-btn {position: absolute; right: 15px; bottom: 250px; z-index: 150; background: white; color: #3b82f6; border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.2s, background 0.2s;}
 .gps-floating-btn:active { transform: scale(0.9); background: #f0f0f0; }
 .gps-floating-btn.loading { animation: spin 1s linear infinite; pointer-events: none; }
 @keyframes spin { 100% { transform: rotate(360deg); } }
-
-#activeOrderBanner {display: none; position: absolute; bottom: 220px; left: 15px; right: 15px; z-index: 200; background: linear-gradient(135deg, #16bd79 0%, #0f9f63 100%); color: white; padding: 18px 16px; border-radius: 16px; text-align: center; font-weight: 800; font-size: 16px; box-shadow: 0 6px 20px rgba(22, 189, 121, 0.4); cursor: pointer; animation: pulseBanner 2s infinite; border: 2px solid #1edb8b;}
-@keyframes pulseBanner { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
 
 .bottom-panel{position:absolute;bottom:0;left:0;width:100%;background:var(--light-panel);border-radius:24px 24px 0 0;padding:20px 15px calc(20px + env(safe-area-inset-bottom));z-index:100;box-shadow:0 -5px 20px rgba(0,0,0,0.1);pointer-events:auto}
 .input-wrapper{position:relative;margin-bottom:12px}
@@ -104,11 +99,6 @@ html, body {
 .main-btn{width:100%;background:linear-gradient(135deg,#ffcc00 0%,#ffdb4d 100%);color:#151515;font-weight:800;padding:17px;border-radius:16px;font-size:16px;box-shadow:0 4px 16px rgba(255,204,0,0.35);border:0;cursor:pointer}
 .back-btn{background:#25272d;color:white;width:100%;padding:14px;border-radius:13px;margin-top:10px;font-weight:600;font-size:14px;border:0;cursor:pointer}
 
-#driverRegister .panel {border-radius: 0;}
-#driverRegister input, #driverRegister select {width:100%;padding:15px;margin:6px 0;border:1.5px solid #e1e4e8;border-radius:14px;background:#f8f9fa;font-size:15px;font-family:inherit;}
-#driverRegister h3 {margin-top:20px; font-size:16px;}
-#carPhotoPreview, .doc-preview {display:none;width:100%;max-height:200px;object-fit:contain;border-radius:12px;margin:10px 0;background:#eee}
-
 .drawer{position:fixed;top:0;left:-310px;width:290px;height:100%;background:#ffffff;color:#101114;z-index:3000;padding:20px;transition:left 0.3s;box-shadow:5px 0 25px rgba(0,0,0,0.1); overflow-y: auto;}
 .drawer.open{left:0}
 .drawer-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:15px}
@@ -117,31 +107,9 @@ html, body {
 .menu-item{width:100%;display:block;text-align:left;background:#f2f3f5;color:#101114;margin-top:12px;padding:15px;border-radius:12px;font-size:15px;border:0;cursor:pointer;font-family:inherit;font-weight:600}
 .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:2500;backdrop-filter:blur(2px)}
 .overlay.open{display:block}
-
-.geo-modal-overlay {position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 9999; display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;}
-.geo-modal-overlay.show { opacity: 1; pointer-events: auto; }
-.geo-modal {background: #ffffff; color: #101114; width: 100%; max-width: 500px; border-radius: 24px 24px 0 0; padding: 30px 20px calc(30px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform 0.3s ease; text-align: left;}
-.geo-modal-overlay.show .geo-modal { transform: translateY(0); }
-.geo-modal h3 { font-size: 22px; font-weight: 800; margin: 0 0 16px 0; line-height: 1.3; }
-.geo-item { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
-.geo-item-icon { font-size: 24px; line-height: 1; }
-.geo-item-text { font-size: 15px; line-height: 1.4; color: #4b5563; }
-.geo-item-text b { display: block; color: #101114; font-weight: 700; font-size: 16px; margin-bottom: 2px; }
-.btn-enable {background: #5b8aff; color: white; border: 0; width: 100%; padding: 16px; border-radius: 16px; font-size: 16px; font-weight: 700; margin-top: 24px; cursor: pointer; font-family: inherit;}
-.btn-skip {background: transparent; color: #6b7280; border: 0; width: 100%; padding: 16px; font-size: 15px; font-weight: 600; margin-top: 10px; cursor: pointer; font-family: inherit;}
 </style>
 </head>
 <body>
-
-<div class="geo-modal-overlay" id="geoModal">
-  <div class="geo-modal">
-    <h3>Тұлпар таксиді пайдалану үшін орналасқан жеріңізді қосыңыз</h3>
-    <div class="geo-item"><div class="geo-item-icon">📍</div><div class="geo-item-text"><b>Құрылғының орналасқан жері</b><span>Жақын жердегі көліктерді табу үшін</span></div></div>
-    <div class="geo-item"><div class="geo-item-icon">🎯</div><div class="geo-item-text"><b>Дәл геолокация</b><span>Мінетін жерді дәл анықтау үшін</span></div></div>
-    <button class="btn-enable" id="enableGpsBtn" onclick="enableGPS()">Қосу</button>
-    <button class="btn-skip" onclick="closeGeoModal()">Қолмен таңдау</button>
-  </div>
-</div>
 
 <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
 <nav class="drawer" id="drawer">
@@ -149,16 +117,17 @@ html, body {
     <h2>TULPAR TAXI</h2>
     <button class="close-menu" onclick="toggleMenu()">×</button>
   </div>
-  <button class="menu-item" onclick="menuGo('driverRegister')">👤 Жүргізуші болып тіркелу</button>
-  <button class="menu-item" onclick="goToDriver()">🔑 Жүргізуші кабинеті</button>
-  <button class="menu-item" onclick="goToAdmin()">🛡 Әкімшілік</button>
+  <button class="menu-item" onclick="window.location.href='/driver.html'">🔑 Жүргізуші кабинеті</button>
+  <button class="menu-item" onclick="window.location.href='/admin.html'">🛡 Әкімшілік</button>
 </nav>
 
 <section id="page1" class="page active" style="background: transparent;">
   <div id="map"></div>
+  
   <div class="top-brand">
     <span>Tulpar Taxi</span>
   </div>
+  
   <div id="centerPin" class="center-pin show" onclick="confirmCenterPoint()">
     <div class="center-pin-label" id="centerPinLabel">Мінетін жер</div>
     <div class="center-pin-icon-wrapper">
@@ -167,6 +136,7 @@ html, body {
         <div class="center-pin-dot" id="centerPinDot"></div>
     </div>
   </div>
+  
   <div class="top-overlay">
     <button class="menu-btn-floating" onclick="toggleMenu()">☰</button>
     <div class="address-info">
@@ -174,11 +144,14 @@ html, body {
       <h2 id="currentAddressText">Анықталуда...</h2>
     </div>
   </div>
+  
   <div class="custom-zoom-controls">
     <button class="zoom-btn" onclick="map.setZoom(map.getZoom() + 1)">+</button>
     <button class="zoom-btn" onclick="map.setZoom(map.getZoom() - 1)">−</button>
   </div>
+  
   <button class="gps-floating-btn" onclick="flyToGPS()" id="gpsBtn">🧭</button>
+  
   <div class="bottom-panel" id="bottomPanel">
     <div id="inputsContainer">
       <div class="input-wrapper">
@@ -231,7 +204,7 @@ html, body {
     </div>
   </div>
   <div class="bottom-action">
-    <button class="main-btn" id="orderBtn" onclick="makeOrder()">🚕 ТАПСЫРЫС БЕРУ</button>
+    <button class="main-btn" onclick="makeOrder()">🚕 ТАПСЫРЫС БЕРУ</button>
     <button class="back-btn" onclick="showPage('page2')">← Көлік таңдауға қайту</button>
   </div>
 </section>
@@ -246,23 +219,10 @@ html, body {
   </div>
 </section>
 
-<section id="driverRegister" class="page">
-  <div class="panel">
-    <div class="title">🚘 Жүргізуші болып тіркелу</div>
-    <h3>👤 Негізгі мәліметтер</h3>
-    <input id="regName" placeholder="Аты-жөніңіз *">
-    <input id="regPhone" type="tel" placeholder="Телефон нөміріңіз *">
-  </div>
-  <div class="bottom-action">
-    <button class="main-btn" onclick="registerDriver()">ӨТІНІМДІ ЖІБЕРУ</button>
-    <button class="back-btn" onclick="showPage('page1')">← Басты бет</button>
-  </div>
-</section>
-
 <script>
 // ★★★ МАҢЫЗДЫ: ОСЫ ЖЕРГЕ ӨЗ БОТЫҢЫЗДЫҢ ТОКЕНІ МЕН CHAT ID-ін ҚОЙЫҢЫЗ ★★★
-const TELEGRAM_BOT_TOKEN = "9045058603:AAGgWef3JGi_fQFlK3LUaiJgdR7xhFEoD40"; // Өз токеніңізді қойыңыз
-const TELEGRAM_CHAT_ID = "1240343147"; // Өз Chat ID-іңізді қойыңыз
+const TELEGRAM_BOT_TOKEN = "9045058603:AAGgWef3JGi_fQFlK3LUaiJgdR7xhFEoD40"; 
+const TELEGRAM_CHAT_ID = "1240343147"; 
 
 let map;
 let startPoint = null, endPoint = null;
@@ -273,6 +233,39 @@ let mapMode = 'pickup';
 let moveDebounceTimer;
 let userGpsMarker = null;
 
+// Карта инициализациясы - стиль сілтемесі тексерілген сенімді стильге ауыстырылды
+function initMap() {
+  map = new maplibregl.Map({
+    container: 'map',
+    style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json", // Сенімді жұмыс істейтін стиль
+    center: [66.9237, 48.0196], // Қазақстанның ортасы
+    zoom: 11,
+    pitch: 45,
+    bearing: 0,
+    maxZoom: 20,
+    attributionControl: false
+  });
+
+  map.on('load', () => {
+    console.log("Карта сәтті жүктелді!");
+    setTimeout(() => {
+        document.getElementById('currentAddressText').textContent = "Карта дайын";
+    }, 1000);
+  });
+
+  // Мекенжайды жаңарту
+  map.on('moveend', () => {
+    if (mapMode === 'route_ready') return;
+    clearTimeout(moveDebounceTimer);
+    moveDebounceTimer = setTimeout(async () => {
+      const center = map.getCenter();
+      const addr = await reverseAddress({ lat: center.lat, lon: center.lng });
+      document.getElementById('currentAddressText').textContent = addr.split(',')[0];
+    }, 600);
+  });
+}
+
+// Көмекші функциялар
 function setPinColor(color) {
   const icon = document.getElementById('centerPinIcon');
   const stick = document.getElementById('centerPinStick');
@@ -298,7 +291,7 @@ async function reverseAddress({ lat, lon }) {
 async function confirmCenterPoint() {
   if (!map) return;
   const center = map.getCenter();
-  const lat = center[1]; const lon = center[0];
+  const lat = center.lat; const lon = center.lng;
   if (mapMode === 'pickup' || mapMode === 'destination') {
     const addr = await reverseAddress({ lat, lon });
     if (mapMode === 'pickup') {
@@ -311,7 +304,6 @@ async function confirmCenterPoint() {
 
 function setPointFromSearch(type, lat, lon, address) {
   const p = { lat, lon };
-  const mapInstance = map.getMap();
 
   const createMarkerEl = (icon, color, isStart) => {
     const el = document.createElement('div');
@@ -330,7 +322,7 @@ function setPointFromSearch(type, lat, lon, address) {
     if (startMarkerObj) startMarkerObj.remove();
     startMarkerObj = new maplibregl.Marker({ element: createMarkerEl('🚶‍♂️', '#3b82f6', true), anchor: 'bottom' })
       .setLngLat([p.lon, p.lat])
-      .addTo(mapInstance);
+      .addTo(map);
     
     if (!endPoint) {
       mapMode = 'destination';
@@ -348,7 +340,7 @@ function setPointFromSearch(type, lat, lon, address) {
     if (endMarkerObj) endMarkerObj.remove();
     endMarkerObj = new maplibregl.Marker({ element: createMarkerEl('🏁', '#101114', false), anchor: 'bottom' })
       .setLngLat([p.lon, p.lat])
-      .addTo(mapInstance);
+      .addTo(map);
     
     document.getElementById('centerPin').classList.remove('show');
     mapMode = 'route_ready';
@@ -375,13 +367,11 @@ async function getRoute() {
       durationMin = Math.round(route.duration / 60);
       routeReady = true;
       
-      // Маршрутты салу
-      const m = map.getMap();
-      if (m.getLayer('route-line')) m.removeLayer('route-line');
-      if (m.getSource('route-source')) m.removeSource('route-source');
+      if (map.getLayer('route-line')) map.removeLayer('route-line');
+      if (map.getSource('route-source')) map.removeSource('route-source');
       
-      m.addSource('route-source', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } } });
-      m.addLayer({ id: 'route-line', type: 'line', source: 'route-source', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#3B82F6', 'line-width': 6, 'line-opacity': 0.9 } });
+      map.addSource('route-source', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } } });
+      map.addLayer({ id: 'route-line', type: 'line', source: 'route-source', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#3B82F6', 'line-width': 6, 'line-opacity': 0.9 } });
       
       calculatePrices();
       showPriceOnMap(); 
@@ -406,7 +396,6 @@ function calculatePrices() {
 function showPriceOnMap() {
   if (priceMarkerObj) { priceMarkerObj.remove(); priceMarkerObj = null; }
   if (!endPoint || !currentPrices[selectedCar]) return;
-  const mapInstance = map.getMap();
   
   const el = document.createElement('div');
   el.style.cssText = 'pointer-events: none;';
@@ -414,7 +403,7 @@ function showPriceOnMap() {
   
   priceMarkerObj = new maplibregl.Marker({ element: el, anchor: 'bottom' })
     .setLngLat([endPoint.lon, endPoint.lat])
-    .addTo(mapInstance);
+    .addTo(map);
 }
 
 function updateButtonState() {
@@ -456,7 +445,7 @@ function continueToDetails() {
 
 function backToMap() { showPage('page1'); }
 
-// ★ ТҮЗЕТІЛГЕН: Телеграмға жіберу
+// Телеграмға жіберу
 async function makeOrder() {
   if (!startPoint || !endPoint) { alert("Маршрут жоқ"); return; }
   let name = document.getElementById('name').value.trim();
@@ -472,7 +461,6 @@ async function makeOrder() {
   const carType = selectedCar === 'economy' ? 'Эконом' : selectedCar === 'comfort' ? 'Бизнес' : 'Бизнес+';
   const price = currentPrices[selectedCar];
 
-  // Телеграмға жіберілетін мәтін
   const orderText = `
 🚕 <b>ЖАҢА ТАПСЫРЫС! (Tulpar Taxi)</b>
 ━━━━━━━━━━━━━━━━━━
@@ -486,9 +474,7 @@ async function makeOrder() {
 ⏰ Уақыты: ${new Date().toLocaleString('kk-KZ')}
   `;
 
-  // Телеграм Ботқа жіберу
   try {
-    // Егер токен дұрыс болса ғана жіберу
     if (TELEGRAM_BOT_TOKEN !== "СІЗДІҢ_ТОКЕНІҢІЗ") {
       const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
         method: 'POST',
@@ -502,17 +488,12 @@ async function makeOrder() {
       const resData = await response.json();
       if (!resData.ok) {
         console.error("Телеграм қатесі:", resData);
-        alert("Тапсырыс жіберілмеді. Бот токені мен Chat ID-ін тексеріңіз.");
       }
-    } else {
-      console.warn("Телеграм токені орнатылмаған.");
     }
   } catch (err) {
     console.error("Желі қатесі:", err);
-    // CORS мәселесі болса да қолданушыны келесі бетке өткіземіз
   }
   
-  // Тапсырыс сәтті өтті деп есептеп, келесі бетке өту
   document.getElementById('finalSummary').innerHTML = `
     📍 ${fromAddr}<br>
     🏁 ${toAddr}<br>
@@ -523,7 +504,6 @@ async function makeOrder() {
   showPage('page4');
 }
 
-// ★ ТҮЗЕТІЛГЕН: Нүктелерді өшіру
 function clearPoint(type) {
   if (type === 'A') {
     startPoint = null;
@@ -562,10 +542,8 @@ function clearPoint(type) {
     }
   }
   
-  // Сызылған маршрутты жою
-  const m = map.getMap();
-  if (m.getLayer('route-line')) m.removeLayer('route-line');
-  if (m.getSource('route-source')) m.removeSource('route-source');
+  if (map.getLayer('route-line')) map.removeLayer('route-line');
+  if (map.getSource('route-source')) map.removeSource('route-source');
   
   routeReady = false;
   updateButtonState();
@@ -579,66 +557,10 @@ function showPage(id) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const page = document.getElementById(id);
   if (page) page.classList.add('active');
-  const mapEl = document.getElementById('map');
+  
   if (id === 'page1' && map) {
-    if (mapEl) mapEl.style.display = 'block';
-  } else {
-    if (mapEl) mapEl.style.display = 'none';
+    setTimeout(() => { map.resize(); }, 100);
   }
-}
-
-// ★ ТҮЗЕТІЛГЕН: Картаны дұрыс инициализациялау (map.onMapClick қатесі жойылды)
-function initMap() {
-  map = new maplibregl.Map({
-    container: 'map',
-    style: "https://tiles.openfreemap.org/styles/liberty",
-    center: [66.9237, 48.0196],
-    zoom: 12,
-    pitch: 45,
-    bearing: 0,
-    attributionControl: true,
-    pitchWithRotate: true,
-    dragRotate: true,
-    maxZoom: 20
-  });
-
-  map.on('load', () => {
-    // 3D ғимараттар
-    if (map.getSource('openmaptiles')) {
-      map.addLayer({
-        id: 'tulpar-3d-buildings', source: 'openmaptiles', 'source-layer': 'building',
-        type: 'fill-extrusion', minzoom: 14,
-        paint: {
-          'fill-extrusion-color': '#e0e0e0',
-          'fill-extrusion-height': ['get', 'render_height'],
-          'fill-extrusion-base': ['get', 'render_min_height'],
-          'fill-extrusion-opacity': 0.5,
-          'fill-extrusion-vertical-gradient': true
-        }
-      });
-    }
-  });
-
-  // Карта қозғалғанда мекенжайды жаңарту
-  map.on('moveend', () => {
-    if (mapMode === 'route_ready') return;
-    clearTimeout(moveDebounceTimer);
-    moveDebounceTimer = setTimeout(async () => {
-      const center = map.getCenter();
-      const addr = await reverseAddress({ lat: center.lat, lon: center.lng });
-      document.getElementById('currentAddressText').textContent = addr.split(',')[0];
-    }, 600);
-  });
-
-  // Картаға басқанда мекенжайды алу
-  map.on('click', async (e) => {
-    if (mapMode === 'route_ready') return;
-    const addr = await reverseAddress({ lat: e.lngLat.lat, lon: e.lngLat.lng });
-    document.getElementById('currentAddressText').textContent = addr.split(',')[0];
-  });
-
-  setTimeout(() => { document.getElementById('geoModal').classList.add('show'); }, 500);
-  setTimeout(() => map.fire('moveend'), 1000);
 }
 
 function updateUserGpsMarker(lat, lng) {
@@ -675,8 +597,6 @@ function flyToGPS() {
       if (map) {
         map.flyTo({ center: [lng, lat], zoom: 16 });
       }
-      localStorage.setItem('passenger_last_lat', lat);
-      localStorage.setItem('passenger_last_lng', lng);
       btn.classList.remove('loading');
     },
     (err) => {
@@ -687,28 +607,7 @@ function flyToGPS() {
   );
 }
 
-function enableGPS() {
-  const btn = document.getElementById('enableGpsBtn');
-  btn.textContent = "..."; btn.disabled = true;
-  if (!navigator.geolocation) { alert("Геолокация қолжетімсіз"); btn.textContent = "Қосу"; btn.disabled = false; return; }
-  navigator.geolocation.getCurrentPosition(
-    async (pos) => {
-      const lat = Number(pos.coords.latitude); const lng = Number(pos.coords.longitude);
-      updateUserGpsMarker(lat, lng);
-      if (map) { map.flyTo({ center: [lng, lat], zoom: 16 }); }
-      localStorage.setItem('passenger_last_lat', lat); localStorage.setItem('passenger_last_lng', lng);
-      closeGeoModal();
-      btn.textContent = "Қосу"; btn.disabled = false;
-    },
-    (err) => { 
-        alert("GPS қатесі. Рұқсат беріңіз.");
-        btn.textContent = "Қосу"; btn.disabled = false; 
-    },
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-  );
-}
-function closeGeoModal() { document.getElementById('geoModal').classList.remove('show'); }
-
+let searchTimeout;
 function debounceSearch(type) {
   clearTimeout(searchTimeout);
   const query = document.getElementById(type).value.trim();
@@ -749,9 +648,6 @@ function toggleMenu() {
   document.getElementById('drawer').classList.toggle('open');
   document.getElementById('overlay').classList.toggle('open');
 }
-function goToDriver() { window.location.href = '/driver.html'; }
-function goToAdmin() { window.location.href = '/admin.html'; }
-function registerDriver() { alert("Жүргізуші тіркелу беті әзірленуде."); }
 
 // Іске қосу
 document.addEventListener('DOMContentLoaded', () => {
