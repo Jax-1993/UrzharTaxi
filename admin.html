@@ -246,9 +246,11 @@ async function loadOrders() {
         } else {
             box.innerHTML = d.applications.map(app => {
                 let photosHtml = '';
-                if (app.car_photo_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Көлік</small><br><img src="${app.car_photo_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></div>`;
-                if (app.selfie_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Селфи</small><br><img src="${app.selfie_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></div>`;
-                if (app.id_card_front_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Куәлік</small><br><img src="${app.id_card_front_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></div>`;
+                if (app.car_photo_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Көлік</small><br><a href="${app.car_photo_url}" target="_blank" rel="noopener"><img src="${app.car_photo_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></a></div>`;
+                if (app.selfie_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Селфи</small><br><a href="${app.selfie_url}" target="_blank" rel="noopener"><img src="${app.selfie_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></a></div>`;
+                if (app.id_card_front_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Жеке куәлік (алды)</small><br><a href="${app.id_card_front_url}" target="_blank" rel="noopener"><img src="${app.id_card_front_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></a></div>`;
+                if (app.id_card_back_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Жеке куәлік (арты)</small><br><a href="${app.id_card_back_url}" target="_blank" rel="noopener"><img src="${app.id_card_back_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></a></div>`;
+                if (app.driver_license_url) photosHtml += `<div style="margin-right:8px; text-align:center;"><small style="color:#aaa;">Жүргізуші куәлігі</small><br><a href="${app.driver_license_url}" target="_blank" rel="noopener"><img src="${app.driver_license_url}" style="max-width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:4px;"></a></div>`;
                 
                 return `
                 <div class="order-card">
