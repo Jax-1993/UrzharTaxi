@@ -105,94 +105,12 @@ export default async function handler(req, res) {
   const action = req.query?.action || req.body?.action;
   const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
 
-  // ★★★ 1. SMS КОД ЖІБЕРУ ★★★
-  if (action === "send_sms" && req.method === "POST") {
-    const { phone } = req.body || {};
-    if (!phone) return res.status(400).json({ success: false, message: "Телефон нөмірі қажет" });
-
-    const cleanPhone = normalizePhone(phone);
-    const checkRes = await fetch(`${URL}/rest/v1/drivers?phone=eq.${encodeURIComponent(cleanPhone)}&select=id,is_blocked`, { headers });
-    const existing = await checkRes.json();
-    
-    if (existing.length > 0) {
-      return res.status(409).json({ success: false, message: "Бұл нөмір бұрын тіркелген! Тікелей жүйеге кіріңіз." });
-    }
-
-    const code = Math.floor(1000 + Math.random() * 9000).toString();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-
-    const dbRes = await fetch(`${URL}/rest/v1/sms_codes`, {
-      method: "POST",
-      headers: { ...headers, Prefer: "resolution=merge-duplicates" },
-      body: JSON.stringify({ phone: cleanPhone, code: code, expires_at: expiresAt })
-    });
-
-    if (!dbRes.ok) {
-      console.error("SMS_CODE_ERROR:", await dbRes.text());
-      return res.status(500).json({ success: false, message: "Кодты сақтау мүмкін болмады" });
-    }
-
-    console.log(`[SMS ТЕСТ] ${cleanPhone} нөміріне код: ${code}`);
-    return res.status(200).json({ success: true, message: "SMS код жіберілді" });
-  }
-
-  // ★★★ 2. ТІРКЕЛУДІ АЯҚТАУ ★★★
-  if (action === "register" && req.method === "POST") {
-    const { full_name, phone, code, password } = req.body || {};
-
-    if (!full_name || !phone || !code || !password) {
-      return res.status(400).json({ success: false, message: "Барлық өрістерді толтырыңыз!" });
-    }
-    if (password.length < 4) {
-      return res.status(400).json({ success: false, message: "Құпиясөз кемінде 4 таңба болуы керек!" });
-    }
-
-    const cleanPhone = normalizePhone(phone);
-    const codeRes = await fetch(`${URL}/rest/v1/sms_codes?phone=eq.${encodeURIComponent(cleanPhone)}&code=eq.${code}&select=*`, { headers });
-    const codes = await codeRes.json();
-
-    if (codes.length === 0) {
-      return res.status(400).json({ success: false, message: "SMS код қате енгізілді!" });
-    }
-    if (new Date(codes[0].expires_at) < new Date()) {
-      return res.status(400).json({ success: false, message: "Кодтың уақыты өтіп кетті. Қайта код алыңыз." });
-    }
-
-    const passwordHash = await hashPassword(password);
-    const insertRes = await fetch(`${URL}/rest/v1/drivers`, {
-      method: "POST",
-      headers: headers,
-      body: JSON.stringify({
-        full_name: full_name, 
-        phone: cleanPhone,
-        password_hash: passwordHash,
-        is_online: false,
-        is_blocked: false
-      })
-    });
-
-    if (!insertRes.ok) {
-      const errText = await insertRes.text();
-      console.error("REGISTER_ERROR:", errText);
-      if (errText.includes("duplicate key") || errText.includes("unique constraint")) {
-         return res.status(409).json({ success: false, message: "Бұл нөмір бұрын тіркелген!" });
-      }
-      return res.status(500).json({ success: false, message: "Дерекқорға жазу кезінде қате кетті" });
-    }
-
-    await fetch(`${URL}/rest/v1/sms_codes?phone=eq.${encodeURIComponent(cleanPhone)}`, {
-      method: "DELETE", headers: headers
-    });
-
-    return res.status(201).json({ success: true, message: "Сәтті тіркелдіңіз! Енді жүйеге кіре аласыз." });
-  }
-
   // ★★★ 3. ЖҮЙЕГЕ КІРУ ★★★
   if (action === "login" && req.method === "POST") {
     const { phone, password } = req.body || {};
     const cleanPhone = normalizePhone(phone);
     
-    const r = await fetch(`${URL}/rest/v1/drivers?phone=eq.${encodeURIComponent(cleanPhone)}&select=id,password_hash,is_blocked,block_reason&limit=1`, { headers });
+    const r = await fetch(`${URL}/rest/v1/drivers?phone=eq.${encodeURIComponent(cleanPhone)}&select=id,password_hash,is_blocked,block_reason,status&limit=1`, { headers });
     const drivers = await r.json();
     const driver = drivers[0];
 
@@ -204,6 +122,16 @@ export default async function handler(req, res) {
       return res.status(403).json({ success: false, blocked: true, reason: driver.block_reason });
     }
     
+    if (driver.status === "pending") {
+      return res.status(403).json({ success: false, pending: true, message: "Өтініміңіз әкімші тексеруінде. Мақұлданған соң кіре аласыз." });
+    }
+    if (driver.status === "rejected") {
+      return res.status(403).json({ success: false, rejected: true, message: "Өтініміңіз қабылданбады. Әкімшіге хабарласыңыз." });
+    }
+    if (driver.status && driver.status !== "active") {
+      return res.status(403).json({ success: false, message: "Жүргізуші аккаунты белсенді емес." });
+    }
+
     res.setHeader("Set-Cookie", `${COOKIE_NAME}=${createSession(driver.id, KEY)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800`);
     return res.status(200).json({ success: true });
   }
