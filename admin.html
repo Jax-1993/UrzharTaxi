@@ -69,7 +69,7 @@ body { margin: 0; padding: 0; background: var(--bg-dark); color: white; font-fam
             <div class="stat-box"><small>Барлық тапсырыс</small><strong id="stat-total-orders">—</strong></div>
             <div class="stat-box"><small>Аяқталған сапар</small><strong id="stat-completed">—</strong></div>
             <div class="stat-box"><small>Жалпы айналым</small><strong id="stat-gross">—</strong></div>
-            <div class="stat-box"><small>Жүйе табысы (10%)</small><strong id="stat-commission" style="color:var(--green)">—</strong></div>
+            <div class="stat-box"><small>Жүйе табысы (2%)</small><strong id="stat-commission" style="color:var(--green)">—</strong></div>
         </div>
     </div>
     <div class="card">
@@ -180,7 +180,11 @@ async function loadStats() {
         document.getElementById("stat-total-orders").textContent = "0";
         document.getElementById("stat-completed").textContent = "0";
         document.getElementById("stat-gross").textContent = "0 ₸";
-        document.getElementById("stat-commission").textContent = "0 ₸";
+        const drivers = Array.isArray(driversData.drivers) ? driversData.drivers : [];
+        const totalCommission = drivers.reduce((sum, dr) =>
+            sum + Number(dr.unpaid_commission || 0) + Number(dr.paid_commission || 0), 0
+        );
+        document.getElementById("stat-commission").textContent = money(totalCommission);
 
         if (!driversData.drivers || driversData.drivers.length === 0) {
             driversBox.innerHTML = '<div class="empty-state">Белсенді жүргізушілер жоқ</div>';
