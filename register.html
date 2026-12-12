@@ -1,176 +1,50 @@
 <!DOCTYPE html>
 <html lang="kk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>TULPAR TAXI — Жүргізуші болып тіркелу</title>
-    <style>
-        :root { --yellow: #ffcc00; --bg-dark: #101522; --panel-bg: rgba(28, 37, 54, 0.95); --border: #2e3a52; --text-muted: #94a3b8; --green: #16bd79; }
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body { margin: 0; padding: 20px; background: var(--bg-dark); color: white; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
-        .container { width: 100%; max-width: 400px; background: var(--panel-bg); border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-        h2 { text-align: center; color: var(--yellow); margin-top: 0; margin-bottom: 20px; font-weight: 800; }
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; }
-        .input-row { display: flex; gap: 10px; }
-        .input-row input { flex: 1; }
-        .form-group input { width: 100%; padding: 14px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 10px; color: white; font-size: 15px; outline: none; }
-        .form-group input:focus { border-color: var(--yellow); }
-        .btn-send-code { padding: 0 16px; background: var(--yellow); color: #111; border: none; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; }
-        .btn-send-code:disabled { background: var(--border); color: var(--text-muted); }
-        #step2 { display: none; margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--border); }
-        #step2.active { display: block; }
-        .btn-submit { width: 100%; padding: 16px; background: var(--yellow); color: #111; border: none; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 10px; }
-        .login-link { text-align: center; margin-top: 20px; font-size: 14px; color: var(--text-muted); }
-        .login-link a { color: var(--yellow); text-decoration: none; font-weight: 600; }
-        .msg { margin-top: 15px; padding: 12px; border-radius: 8px; font-size: 13px; display: none; text-align: center; }
-        .msg.show { display: block; }
-        .msg.error { background: rgba(227,75,89,0.1); color: #f05a68; }
-        .msg.success { background: rgba(22,189,121,0.1); color: var(--green); }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101522">
+<title>TULPAR TAXI — Жүргізуші тіркеуі</title>
+<style>
+:root{--yellow:#ffcc00;--bg:#101522;--panel:#1c2536;--border:#35425b;--muted:#a5b1c4;--green:#16bd79;--red:#ef5968}*{box-sizing:border-box}body{margin:0;padding:18px 12px 40px;background:radial-gradient(circle at top,#1c2a43,#101522 55%);color:#fff;font-family:Arial,sans-serif}.wrap{max-width:560px;margin:auto}.card{background:rgba(28,37,54,.97);border:1px solid var(--border);border-radius:20px;padding:22px;box-shadow:0 15px 40px #0005}h1{margin:0;text-align:center;color:var(--yellow);font-size:23px}.sub{text-align:center;color:var(--muted);font-size:13px;line-height:1.5;margin:8px 0 22px}.section{margin:22px 0 12px;color:var(--yellow);font-weight:800;font-size:15px}.field{margin:13px 0}.field label{display:block;font-size:13px;font-weight:700;color:#d7dfeb;margin-bottom:7px}.field input,.field select{width:100%;padding:13px 14px;border:1px solid var(--border);border-radius:11px;background:#111a2a;color:#fff;font-size:15px;outline:none}.field input:focus,.field select:focus{border-color:var(--yellow)}.row{display:flex;gap:8px}.row input{min-width:0;flex:1}.btn{border:0;border-radius:11px;padding:13px 15px;background:var(--yellow);color:#111;font-weight:800;font-size:14px;cursor:pointer}.btn:disabled{opacity:.5;cursor:not-allowed}.wide{width:100%;margin-top:10px;padding:16px;font-size:16px}.hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px}.doc{border:1px dashed #53627d;padding:12px;border-radius:12px;background:#121c2d}.doc input{padding:9px;background:transparent;border:0;width:100%;color:#fff}.preview{display:none;width:100%;max-height:160px;object-fit:contain;margin-top:8px;border-radius:9px}.msg{display:none;padding:12px;border-radius:10px;margin:12px 0;font-size:13px;line-height:1.5}.msg.show{display:block}.msg.error{background:#4a2028;color:#ffb9c0}.msg.success{background:#123d32;color:#9cf2cf}.step{display:none}.step.active{display:block}.note{background:#332d19;border:1px solid #66551c;color:#ffe7a0;border-radius:11px;padding:12px;font-size:12px;line-height:1.5;margin:14px 0}.footer{text-align:center;margin-top:18px;color:var(--muted);font-size:13px}.footer a{color:var(--yellow);text-decoration:none;font-weight:700}.required{color:#ff8791}
+</style>
 </head>
-<body>
-
-    <div class="container">
-        <h2>🚕 Жүргізуші болу</h2>
-        <div id="messageBox" class="msg"></div>
-
-        <form id="driverRegisterForm">
-            <div class="form-group">
-                <label>Аты-жөніңіз *</label>
-                <input type="text" id="driverName" required placeholder="Аты-жөніңізді жазыңыз">
-            </div>
-
-            <div class="form-group">
-                <label>Телефон нөміріңіз *</label>
-                <div class="input-row">
-                    <input type="tel" id="driverPhone" required placeholder="+7 (777) 123-45-67">
-                    <button type="button" class="btn-send-code" id="sendCodeBtn" onclick="sendSmsCode()">Код алу</button>
-                </div>
-            </div>
-
-            <div id="step2">
-                <div class="form-group">
-                    <label>SMS Код *</label>
-                    <input type="text" id="smsCode" placeholder="4 таңбалы код" maxlength="4">
-                </div>
-                <div class="form-group">
-                    <label>Құпиясөз *</label>
-                    <input type="password" id="driverPassword" placeholder="Кемінде 4 таңба">
-                </div>
-                <button type="submit" class="btn-submit" id="submitBtn">Тіркелуді аяқтау</button>
-            </div>
-        </form>
-        <div class="login-link">Аккаунтыңыз бар ма? <a href="/driver-login.html">Кіру</a></div>
-    </div>
-
-    <script>
-        const phoneInput = document.getElementById('driverPhone');
-        const sendCodeBtn = document.getElementById('sendCodeBtn');
-        const step2 = document.getElementById('step2');
-        const msgBox = document.getElementById('messageBox');
-
-        function showMsg(text, type) {
-            msgBox.textContent = text;
-            msgBox.className = `msg show ${type}`;
-            setTimeout(() => { msgBox.className = 'msg'; }, 5000);
-        }
-
-        // Телефон нөмірін әдемілеу
-        phoneInput.addEventListener('input', function(e) {
-            let val = e.target.value.replace(/\D/g, '');
-            if (val.startsWith('8')) val = '7' + val.slice(1);
-            if (val.length > 11) val = val.slice(0, 11);
-            let formatted = '';
-            if (val.length > 0) {
-                formatted = '+' + val[0];
-                if (val.length > 1) formatted += ' ' + val.slice(1, 4);
-                if (val.length > 4) formatted += ' ' + val.slice(4, 7);
-                if (val.length > 7) formatted += ' ' + val.slice(7, 9);
-                if (val.length > 9) formatted += ' ' + val.slice(9, 11);
-            }
-            e.target.value = formatted;
-        });
-
-        async function sendSmsCode() {
-            const phone = phoneInput.value.trim();
-            if (phone.replace(/\D/g, '').length < 11) return showMsg("Нөмірді толық енгізіңіз!", "error");
-
-            sendCodeBtn.disabled = true;
-            sendCodeBtn.textContent = "Жіберілуде...";
-
-            try {
-                // БАҒЫТТАУ: /api/driver-register?action=send_sms
-                const response = await fetch('/api/driver-register?action=send_sms', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone: phone })
-                });
-                const result = await response.json();
-
-                if (response.ok) {
-                    showMsg("Код жіберілді! (Тестілеу: Vercel Logs-тан қараңыз)", "success");
-                    step2.classList.add('active');
-                    
-                    let timeLeft = 60;
-                    sendCodeBtn.textContent = `${timeLeft} сек`;
-                    const timer = setInterval(() => {
-                        timeLeft--;
-                        sendCodeBtn.textContent = `${timeLeft} сек`;
-                        if (timeLeft <= 0) {
-                            clearInterval(timer);
-                            sendCodeBtn.disabled = false;
-                            sendCodeBtn.textContent = "Қайта алу";
-                        }
-                    }, 1000);
-                } else {
-                    showMsg(result.message || "Қате", "error");
-                    sendCodeBtn.disabled = false;
-                    sendCodeBtn.textContent = "Код алу";
-                }
-            } catch (e) {
-                showMsg("Байланыс үзілді", "error");
-                sendCodeBtn.disabled = false;
-                sendCodeBtn.textContent = "Код алу";
-            }
-        }
-
-        document.getElementById('driverRegisterForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            const name = document.getElementById('driverName').value.trim();
-            const phone = phoneInput.value.trim();
-            const code = document.getElementById('smsCode').value.trim();
-            const password = document.getElementById('driverPassword').value;
-
-            if (!name || !phone || !code || !password) return showMsg("Барлық өрісті толтырыңыз!", "error");
-
-            const btn = document.getElementById('submitBtn');
-            btn.disabled = true;
-            btn.textContent = "Тіркелуде...";
-
-            try {
-                // БАҒЫТТАУ: /api/driver-register?action=register
-                const response = await fetch('/api/driver-register?action=register', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ full_name: name, phone: phone, code: code, password: password })
-                });
-                const result = await response.json();
-
-                if (response.ok) {
-                    showMsg("Сәтті тіркелдіңіз!", "success");
-                    setTimeout(() => { window.location.href = "/driver-login.html"; }, 1500);
-                } else {
-                    showMsg(result.message || "Қате", "error");
-                    btn.disabled = false;
-                    btn.textContent = "Тіркелуді аяқтау";
-                }
-            } catch (error) {
-                showMsg("Байланыс үзілді", "error");
-                btn.disabled = false;
-                btn.textContent = "Тіркелуді аяқтау";
-            }
-        });
-    </script>
-</body>
-</html>
+<body><main class="wrap"><div class="card">
+<h1>🚕 TULPAR TAXI</h1><p class="sub">Жүргізуші болып тіркелу<br>Телефон нөмірін растаңыз және құжаттарыңызды жіберіңіз.</p>
+<div id="message" class="msg"></div>
+<form id="registrationForm">
+<div class="section">1. Жеке мәліметтер</div>
+<div class="field"><label for="fullName">Аты-жөніңіз <span class="required">*</span></label><input id="fullName" autocomplete="name" required maxlength="100" placeholder="Аты-жөніңіз"></div>
+<div class="field"><label for="phone">Телефон нөміріңіз <span class="required">*</span></label><div class="row"><input id="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+7 777 123 45 67"><button class="btn" type="button" id="sendCode">SMS код алу</button></div><div class="hint">Өзіңіз қолданатын телефон нөмірін енгізіңіз.</div></div>
+<div class="field"><label for="otp">SMS арқылы келген 4 таңбалы код <span class="required">*</span></label><input id="otp" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="0000" required></div>
+<div class="field"><label for="password">Құпиясөз <span class="required">*</span></label><input id="password" type="password" minlength="8" autocomplete="new-password" required placeholder="Кемінде 8 таңба"></div>
+<div class="section">2. Көлік мәліметтері</div>
+<div class="field"><label for="carBrand">Көлік маркасы <span class="required">*</span></label><input id="carBrand" required placeholder="Мысалы: Toyota"></div>
+<div class="field"><label for="carModel">Көлік моделі <span class="required">*</span></label><input id="carModel" required placeholder="Мысалы: Camry"></div>
+<div class="field"><label for="carYear">Шыққан жылы</label><input id="carYear" type="number" min="1980" max="2027" placeholder="2020"></div>
+<div class="field"><label for="carNumber">Мемлекеттік нөмірі <span class="required">*</span></label><input id="carNumber" required placeholder="123ABC02" autocapitalize="characters"></div>
+<div class="field"><label for="carClass">Көлік санаты</label><select id="carClass"><option value="economy">Эконом</option><option value="comfort">Комфорт</option><option value="business">Бизнес</option></select></div>
+<div class="section">3. Құжаттар мен фотосуреттер</div>
+<div class="note">Құжаттардың фотосын анық, жарық жерде түсіріңіз. Әр сурет 2 МБ-тан аспауы керек. Құжаттар әкімшіге ғана көрсетіледі және өтінімді тексеру үшін пайдаланылады.</div>
+<div class="field doc"><label for="selfie">Жүргізушінің өз фотосы (селфи) <span class="required">*</span></label><input id="selfie" type="file" accept="image/*" required><img id="selfiePreview" class="preview" alt="Селфи алдын ала қарау"></div>
+<div class="field doc"><label for="idFront">Жеке куәлік / паспорт — алдыңғы беті <span class="required">*</span></label><input id="idFront" type="file" accept="image/*" required><img id="idFrontPreview" class="preview" alt="Құжаттың алдыңғы беті"></div>
+<div class="field doc"><label for="idBack">Жеке куәлік — артқы беті (міндетті емес)</label><input id="idBack" type="file" accept="image/*"><img id="idBackPreview" class="preview" alt="Құжаттың артқы беті"></div>
+<div class="field doc"><label for="license">Жүргізуші куәлігі <span class="required">*</span></label><input id="license" type="file" accept="image/*" required><img id="licensePreview" class="preview" alt="Жүргізуші куәлігі"></div>
+<div class="field doc"><label for="carPhoto">Көліктің фотосы</label><input id="carPhoto" type="file" accept="image/*"><img id="carPhotoPreview" class="preview" alt="Көлік фотосы"></div>
+<label class="hint" style="display:flex;gap:9px;align-items:flex-start;margin-top:16px"><input id="consent" type="checkbox" required style="margin-top:2px"> Мен енгізген мәліметтердің дұрыстығын растаймын және құжаттарымды жүргізуші өтінімін тексеру мақсатында өңдеуге келісемін.</label>
+<button class="btn wide" id="submitBtn" type="submit">ӨТІНІМДІ ЖІБЕРУ</button>
+</form>
+<div class="note">Өтінім жіберілгеннен кейін әкімші құжаттарды тексереді. Мақұлданған соң ғана жүргізуші кабинеті ашылады.</div>
+<div class="footer">Аккаунтыңыз бар ма? <a href="/driver-login.html">Жүйеге кіру</a><br><a href="/index.html">← Басты бетке оралу</a></div>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);const message=$('message');let sending=false;
+function showMessage(text,type='error'){message.textContent=text;message.className='msg show '+type;message.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function normalizePhone(v){let d=String(v).replace(/\D/g,'');if(d.startsWith('8'))d='7'+d.slice(1);if(d.length===10)d='7'+d;return '+'+d;}
+$('phone').addEventListener('input',e=>{let d=e.target.value.replace(/\D/g,'');if(d.startsWith('8'))d='7'+d.slice(1);if(d.length>11)d=d.slice(0,11);let s='';if(d.length){s='+'+d[0];if(d.length>1)s+=' '+d.slice(1,4);if(d.length>4)s+=' '+d.slice(4,7);if(d.length>7)s+=' '+d.slice(7,9);if(d.length>9)s+=' '+d.slice(9,11);}e.target.value=s;});
+$('otp').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,4));
+async function fileToJpeg(file){if(!file)return null;if(!file.type.startsWith('image/'))throw new Error('Тек сурет файлын таңдаңыз.');const img=new Image();const url=URL.createObjectURL(file);try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Суретті оқу мүмкін болмады.'));img.src=url;});const max=1600,scale=Math.min(1,max/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);let q=.82,data=canvas.toDataURL('image/jpeg',q);while(data.length>480*1024&&q>.5){q-=.06;data=canvas.toDataURL('image/jpeg',q);}if(data.length>480*1024){const factor=.72;canvas.width=Math.round(canvas.width*factor);canvas.height=Math.round(canvas.height*factor);const smaller=document.createElement('canvas');smaller.width=canvas.width;smaller.height=canvas.height;smaller.getContext('2d').drawImage(img,0,0,smaller.width,smaller.height);data=smaller.toDataURL('image/jpeg',.65);}if(data.length>600*1024)throw new Error('Сурет тым үлкен. Басқа сурет таңдаңыз.');return data;}finally{URL.revokeObjectURL(url);}}
+for(const [input,preview] of [['selfie','selfiePreview'],['idFront','idFrontPreview'],['idBack','idBackPreview'],['license','licensePreview'],['carPhoto','carPhotoPreview']]){$(input).addEventListener('change',()=>{const f=$(input).files[0];if(f){$(preview).src=URL.createObjectURL(f);$(preview).style.display='block';}else{$(preview).style.display='none';}});}
+$('sendCode').addEventListener('click',async()=>{if(sending)return;const phone=normalizePhone($('phone').value);if(!/^\+7\d{10}$/.test(phone)){showMessage('Телефон нөмірін толық енгізіңіз.');return;}const btn=$('sendCode');sending=true;btn.disabled=true;btn.textContent='Жіберілуде...';try{const r=await fetch('/api/driver-register?action=send_sms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone})});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'SMS жіберілмеді.');showMessage(d.message,'success');let left=60;btn.textContent=left+' сек';const timer=setInterval(()=>{left--;btn.textContent=left+' сек';if(left<=0){clearInterval(timer);btn.disabled=false;btn.textContent='Қайта код алу';sending=false;}},1000);}catch(e){showMessage(e.message);btn.disabled=false;btn.textContent='SMS код алу';sending=false;}});
+$('registrationForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('submitBtn');if(!$('consent').checked){showMessage('Құжаттарды өңдеуге келісімді белгілеңіз.');return;}btn.disabled=true;btn.textContent='Суреттер жүктеліп, өтінім жіберілуде...';try{const payload={full_name:$('fullName').value.trim(),phone:normalizePhone($('phone').value),code:$('otp').value.trim(),password:$('password').value,car_brand:$('carBrand').value.trim(),car_model:$('carModel').value.trim(),car_year:$('carYear').value||null,car_number:$('carNumber').value.trim(),car_class:$('carClass').value,selfie_base64:await fileToJpeg($('selfie').files[0]),id_front_base64:await fileToJpeg($('idFront').files[0]),id_back_base64:await fileToJpeg($('idBack').files[0]),license_base64:await fileToJpeg($('license').files[0]),car_photo_base64:await fileToJpeg($('carPhoto').files[0])};const r=await fetch('/api/driver-register?action=register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Өтінімді жіберу мүмкін болмады.');showMessage(d.message,'success');$('registrationForm').reset();document.querySelectorAll('.preview').forEach(p=>p.style.display='none');btn.textContent='ӨТІНІМ ЖІБЕРІЛДІ';setTimeout(()=>{window.location.href='/driver-login.html';},3500);}catch(err){showMessage(err.message);btn.disabled=false;btn.textContent='ӨТІНІМДІ ЖІБЕРУ';}});
+</script></body></html>
