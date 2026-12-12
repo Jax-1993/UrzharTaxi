@@ -542,10 +542,7 @@ html, body {
 
 
 // ========== НЕГІЗГІ ЛОГИКА ==========
-// ★★★ ТЕЛЕГРАМ БОТ ПАРАМЕТРЛЕРІ ★★★
-// Осы жерге өз ботыңыздың токенін және чат ID-ін қойыңыз!
-const TELEGRAM_BOT_TOKEN = "9045058603:AAGgWef3JGi_fQFlK3LUaiJgdR7xhFEoD40"; // Мысалы: "123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ"
-const TELEGRAM_CHAT_ID = "1240343147";     // Мысалы: "123456789" немесе "-1001234567890"
+// Telegram токені браузерге шығарылмайды. Хабарлама сервердегі /api/order арқылы жіберіледі.
 
 let startMarkerObj = null;
 let endMarkerObj = null;
@@ -864,64 +861,75 @@ function backToMap() { showPage('page1'); }
 
 // ★ ТҮЗЕТІЛГЕН: Тапсырысты Телеграмға жіберу функциясы
 async function makeOrder() {
-  if (!startPoint || !endPoint) { alert("Маршрут жоқ"); return; }
+  if (!startPoint || !endPoint) { alert("Маршрут жоқ. Мінетін және баратын жерді таңдаңыз."); return; }
+  if (!routeReady) {
+    try { await getRoute(); } catch (e) { alert("Маршрутты есептеу мүмкін болмады."); return; }
+    if (!routeReady) { alert("Маршрут дайын емес. Қайта көріңіз."); return; }
+  }
+
   let name = document.getElementById('name').value.trim();
   let phone = document.getElementById('phone').value.trim();
   if (!name && savedName) name = savedName;
   if (!phone && savedPhone) phone = savedPhone;
   if (!name || !phone) { alert("Аты-жөні мен телефонды енгізіңіз"); return; }
-  
-  localStorage.setItem('tulpar_passenger_name', name);
-  localStorage.setItem('tulpar_passenger_phone', phone);
-  
-  const fromAddr = document.getElementById('from').value;
-  const toAddr = document.getElementById('to').value;
+
+  const price = Number(currentPrices[selectedCar]);
+  if (!Number.isFinite(price) || price <= 0) { alert("Баға дұрыс есептелмеді. Көлікті қайта таңдаңыз."); return; }
+
+  const fromAddr = document.getElementById('from').value.trim();
+  const toAddr = document.getElementById('to').value.trim();
   const carType = selectedCar === 'economy' ? 'Эконом' : selectedCar === 'comfort' ? 'Бизнес' : 'Бизнес+';
-  const price = currentPrices[selectedCar];
+  const orderBtn = document.getElementById('orderBtn');
+  if (orderBtn) { orderBtn.disabled = true; orderBtn.dataset.oldText = orderBtn.innerHTML; orderBtn.innerHTML = '⏳ Тапсырыс жіберілуде...'; }
 
-  // Телеграмға жіберілетін мәтін
-  const orderText = `
-🚕 <b>ЖАҢА ТАПСЫРЫС! (Tulpar Taxi)</b>
-━━━━━━━━━━━━━━━━━━
-📍 <b>Қай жерден:</b> ${fromAddr}
-🏁 <b>Қайда:</b> ${toAddr}
-🚘 <b>Көлік түрі:</b> ${carType}
-💰 <b>Бағасы:</b> ${price} ₸
-👤 <b>Жолаушы:</b> ${name}
-📞 <b>Телефон:</b> ${phone}
-━━━━━━━━━━━━━━━━━━
-⏰ Уақыты: ${new Date().toLocaleString('kk-KZ')}
-  `;
-
-  // Телеграм Ботқа жіберу
   try {
-    if (TELEGRAM_BOT_TOKEN !== "YOUR_BOT_TOKEN_HERE") {
-      await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: TELEGRAM_CHAT_ID,
-          text: orderText,
-          parse_mode: 'HTML'
-        })
-      });
-    } else {
-      console.warn("Телеграм токені орнатылмаған. Тапсырыс тек консольге шықты.");
-      console.log(orderText);
+    // ЕҢ ӘУЕЛІ тапсырысты Supabase-ке жазамыз. Жүргізуші кабинеті осы orders кестесінен оқиды.
+    const response = await fetch('/api/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: fromAddr,
+        to: toAddr,
+        car: carType,
+        distance: Number(distanceKm) || 0,
+        price,
+        payment: 'cash',
+        phone,
+        name,
+        pickup_latitude: Number(startPoint.lat),
+        pickup_longitude: Number(startPoint.lon),
+        destination_latitude: Number(endPoint.lat),
+        destination_longitude: Number(endPoint.lon)
+      })
+    });
+
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success || !result.orderId || !result.trackingToken) {
+      throw new Error(result.error || result.message || `Сервер қатесі (${response.status})`);
     }
+
+    // Жолаушыны бақылау бетіне қажетті деректер.
+    localStorage.setItem('tulpar_passenger_name', name);
+    localStorage.setItem('tulpar_passenger_phone', phone);
+    localStorage.setItem('urzhar_taxi_order_id', String(result.orderId));
+    localStorage.setItem('urzhar_taxi_tracking_token', result.trackingToken);
+
+    document.getElementById('finalSummary').innerHTML = `
+      📍 ${fromAddr}<br>
+      🏁 ${toAddr}<br>
+      🚘 ${carType}<br>
+      💰 ${price} ₸<br>
+      👤 ${name} · ${phone}<br>
+      <span style="color:#16a34a;font-weight:700">✅ Тапсырыс жүйеге қабылданды. Жүргізуші ізделуде.</span>
+    `;
+    showPage('page4');
+    setTimeout(() => { window.location.href = '/passenger-tracking.html'; }, 1200);
   } catch (err) {
-    console.error("Телеграмға жіберу қатесі:", err);
+    console.error('Тапсырыс жіберу қатесі:', err);
+    alert('❌ Тапсырыс жіберілмеді: ' + err.message + '\nИнтернетті тексеріп, қайта көріңіз.');
+  } finally {
+    if (orderBtn) { orderBtn.disabled = false; orderBtn.innerHTML = orderBtn.dataset.oldText || '🚕 ТАПСЫРЫС БЕРУ'; }
   }
-  
-  document.getElementById('finalSummary').innerHTML = `
-    📍 ${fromAddr}<br>
-    🏁 ${toAddr}<br>
-    🚘 ${carType}<br>
-    💰 ${price} ₸<br>
-    👤 ${name} · ${phone}
-  `;
-  showPage('page4');
-  setTimeout(() => { window.location.href = '/passenger-tracking.html'; }, 3000);
 }
 
 function setupPhotoInput(inputId, previewId) {
